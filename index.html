@@ -177,6 +177,7 @@ h3.sub{font-size:.95rem;margin:0}
 .tbl tr.fut td{color:var(--muted);font-style:italic}
 .tbl tr.seed td{color:var(--muted)}
 .tbl tfoot td{font-weight:700;border-bottom:0;border-top:2px solid var(--line)}
+.mini-seg button{padding:7px 6px;font-size:.85rem}
 .mini > div{display:flex;justify-content:space-between;gap:10px;font-size:.88rem;padding:4px 0;font-variant-numeric:tabular-nums}
 .mini > div span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
@@ -195,7 +196,7 @@ h3.sub{font-size:.95rem;margin:0}
    - Bloqueio automático, troca de senha, backup criptografado (exportar/importar)
    ===================================================================== */
 
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.4.1';
 const GOOGLE_CLIENT_ID = '354365056021-di2pv01q5mnv95sphb89pa1urm9cfg5e.apps.googleusercontent.com';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const DRIVE_FILE_NAME = 'Patrimonio_TG - cofre criptografado.json';
@@ -768,6 +769,7 @@ function renderInicio(view){
     return;
   }
   view.innerHTML = `
+    ${cardProximos7()}
     ${cardResultadoInicio()}
     ${cardReceitasInicio()}
     ${cardDespesasInicio()}
@@ -806,6 +808,10 @@ function renderInicio(view){
   ta.addEventListener('blur', commit);
   document.getElementById('goRec')?.addEventListener('click', () => go('receitas'));
   document.getElementById('goDesp')?.addEventListener('click', () => go('despesas'));
+  view.querySelectorAll('[data-p7]').forEach(b => b.addEventListener('click', () => {
+    const it = itensMesD(b.dataset.k).find(i => i.f.id === b.dataset.p7); if (!it) return;
+    if (it.avulsa) editAvulsa(it.avulsa, it.k, () => go('inicio')); else editDespesa(it, () => go('inicio'));
+  }));
   document.getElementById('goOrc')?.addEventListener('click', () => go('orcamento'));
 }
 
@@ -1797,6 +1803,7 @@ function itensMesD(k){
   for (const f of RD().fontes) {
     if (!fonteDAtiva(f, k)) continue;
     const l = lancD(k, f.id) || {};
+    if (l.pulado && !l.real) continue;
     const prevData = prevDateD(f, k), pv = prevValorD(f, k);
     const status = l.real ? 'pago' : prevData < hoje ? 'atrasado' : 'previsto';
     const estimado = !l.real && (pv === null || f.estimado || (f.modo === 'cartao' && !cartaoMes(f.cartao, k).fechada));
@@ -1810,6 +1817,23 @@ function itensMesD(k){
   }
   return out.sort((a, b) => GRUPOS_D.findIndex(g => g.id === a.grupo) - GRUPOS_D.findIndex(g => g.id === b.grupo) || (a.prevData < b.prevData ? -1 : a.prevData > b.prevData ? 1 : 0));
 }
+const puladosD = k => RD().fontes.filter(f => fonteDAtiva(f, k) && lancD(k, f.id)?.pulado && !lancD(k, f.id)?.real);
+const diaSemana = iso => new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', {weekday:'short', day:'2-digit', month:'2-digit'}).replace('.', '');
+function itemDespHTML(it, comData){
+  return `<button class="item" data-id="${esc(it.f.id)}" data-k="${it.k}">
+    <div class="i-main"><div class="i-name">${esc(it.f.nome)}</div><div class="i-sub">${comData ? esc((GRUPOS_D.find(g => g.id === it.grupo) || {}).nome || '') + ' · ' : ''}${subD(it)}</div></div>
+    <div class="i-right"><div class="i-val ${it.valor === null ? 'muted' : ''}">${fmtBRL(it.valor)}</div>${pillD(it)}</div>
+  </button>`;
+}
+// despesas não pagas até daqui a N dias (inclui atrasadas), atravessando meses
+function proximosVencimentos(dias = 7){
+  const hoje = todayISO(), lim = new Date(); lim.setDate(lim.getDate() + dias); const limISO = isoDate(lim);
+  const ks = [...new Set([addMonths(currentYM(), -1), currentYM(), limISO.slice(0, 7)])].filter(k => k >= RD().inicio);
+  return ks.flatMap(itensMesD).filter(it => !it.real && it.prevData <= limISO && (it.prevData >= hoje || it.status === 'atrasado'))
+    .sort((a, b) => a.prevData < b.prevData ? -1 : a.prevData > b.prevData ? 1 : 0);
+}
+let despOrdem = 'grupo';
+
 function resumoD(itens){
   const r = {total:0, pago:0, aPagar:0, atrasadas:0, aDefinir:0};
   for (const it of itens) {
@@ -1881,24 +1905,31 @@ function renderDespMes(body){
       ${r.total > 0 ? `<div class="bar"><span style="width:${Math.min(100, r.pago / r.total * 100).toFixed(1)}%"></span></div>` : ''}
       ${r.atrasadas || r.aDefinir ? `<p class="small muted" style="margin:8px 0 0">${[r.atrasadas ? `${r.atrasadas} atrasada${r.atrasadas > 1 ? 's' : ''}` : '', r.aDefinir ? `${r.aDefinir} com valor a definir` : ''].filter(Boolean).join(' · ')}</p>` : ''}
     </section>
-    <div class="row" style="margin:12px 0 2px"><button class="btn" id="addAv">+ Despesa avulsa</button></div>
-    ${GRUPOS_D.map(g => {
+    <div class="row" style="margin:12px 0 2px;align-items:center"><button class="btn" id="addAv" style="flex:0 1 auto">+ Despesa avulsa</button>
+      <div class="seg mini-seg" style="margin:0;flex:1"><button data-o="grupo" aria-selected="${despOrdem === 'grupo'}">Por grupo</button><button data-o="data" aria-selected="${despOrdem === 'data'}">Por data</button></div></div>
+    ${despOrdem === 'data' ? (() => {
+      const dias = {}; itens.forEach(it => { const d = it.real ? it.real.data : it.prevData; (dias[d] = dias[d] || []).push(it); });
+      return Object.keys(dias).sort().map(d => { const di = dias[d], dr = resumoD(di);
+        return `<section class="card group"><div class="g-head"><h2 style="text-transform:capitalize">${diaSemana(d)}${d === todayISO() ? ' · hoje' : ''}</h2><div class="g-tot">${fmtBRL(dr.total)}</div></div>
+          <div class="list">${di.map(it => itemDespHTML(it, true)).join('')}</div></section>`; }).join('');
+    })() : GRUPOS_D.map(g => {
       const gi = itens.filter(it => it.grupo === g.id); if (!gi.length) return '';
       const gr = resumoD(gi);
       return `<section class="card group">
         <div class="g-head"><h2>${g.nome}</h2><div class="g-tot">${fmtBRL(gr.total)}<span class="small muted"> · pago ${fmtBRL(gr.pago)}</span></div></div>
-        <div class="list">${gi.map(it => `
-          <button class="item" data-id="${esc(it.f.id)}">
-            <div class="i-main"><div class="i-name">${esc(it.f.nome)}</div><div class="i-sub">${subD(it)}</div></div>
-            <div class="i-right"><div class="i-val ${it.valor === null ? 'muted' : ''}">${fmtBRL(it.valor)}</div>${pillD(it)}</div>
-          </button>`).join('')}</div>
+        <div class="list">${gi.map(it => itemDespHTML(it, false)).join('')}</div>
       </section>`;
-    }).join('')}`;
+    }).join('')}
+    ${puladosD(k).length ? `<section class="card"><div class="g-head"><h2>Não ocorrem neste mês</h2></div><div class="list">${puladosD(k).map(f => `
+      <div class="item" style="cursor:default"><div class="i-main"><div class="i-name" style="font-weight:500">${esc(f.nome)}</div><div class="i-sub">Previsto ${fmtBRL(prevValorD(f, k))}</div></div>
+      <div class="i-right"><button class="btn small-btn" data-rest="${esc(f.id)}">Restaurar</button></div></div>`).join('')}</div></section>` : ''}`;
+  body.querySelectorAll('[data-o]').forEach(b => b.addEventListener('click', () => { despOrdem = b.dataset.o; renderDespMes(body); }));
+  body.querySelectorAll('[data-rest]').forEach(b => b.addEventListener('click', async () => { setLancD(k, b.dataset.rest, {pulado:undefined}); await save(); renderDespMes(body); toast('Despesa restaurada neste mês.'); }));
   body.querySelector('#dPrev').addEventListener('click', () => { despMes = addMonths(despMes, -1); renderDespMes(body); });
   body.querySelector('#dNext').addEventListener('click', () => { despMes = addMonths(despMes, 1); renderDespMes(body); });
   body.querySelector('#addAv').addEventListener('click', () => editAvulsa(null, k, () => renderDespMes(body)));
-  body.querySelectorAll('.item').forEach(b => b.addEventListener('click', () => {
-    const it = itens.find(i => i.f.id === b.dataset.id);
+  body.querySelectorAll('.item[data-id]').forEach(b => b.addEventListener('click', () => {
+    const it = itens.find(i => i.f.id === b.dataset.id); if (!it) return;
     if (it.avulsa) editAvulsa(it.avulsa, k, () => renderDespMes(body));
     else editDespesa(it, () => renderDespMes(body));
   }));
@@ -1932,6 +1963,7 @@ function editDespesa(it, refresh){
         <label>Valor pago<input type="text" inputmode="decimal" name="valor" value="${it.prevValor === null ? '' : fmtNum(it.prevValor)}" required></label>
         <div class="error" data-err></div>
         <button class="btn primary" type="submit">Confirmar pagamento</button></form>`}
+    ${!it.real ? `<button class="btn block" type="button" id="skip" style="margin-top:14px">Não ocorre neste mês</button>` : ''}
     <div class="actions"><button class="btn" type="button" id="close">Fechar</button></div>`);
   const lid = isCartao ? 'cartao-' + f.cartao : f.id;
   const done = async () => { closeModal(); await save(); refresh(); };
@@ -1950,6 +1982,21 @@ function editDespesa(it, refresh){
     setLancD(it.k, f.id, {real:{data:d, valor:round2(v)}}); await done(); toast('Pagamento registrado.');
   });
   m.querySelector('#undo')?.addEventListener('click', async () => { setLancD(it.k, f.id, {real:undefined}); await done(); toast('Pagamento desfeito.'); });
+  m.querySelector('#skip')?.addEventListener('click', async () => { setLancD(it.k, f.id, {pulado:true}); await done(); toast(`Retirada de ${MESES[parseYM(it.k).m - 1]}. Dá para restaurar no fim da lista do mês.`); });
+}
+
+function cardProximos7(){
+  const its = proximosVencimentos(7), hoje = todayISO();
+  const amanha = (() => { const d = new Date(); d.setDate(d.getDate() + 1); return isoDate(d); })();
+  const rotulo = d => d < hoje ? 'atrasada' : d === hoje ? 'hoje' : d === amanha ? 'amanhã' : diaSemana(d);
+  const tot = round2(its.reduce((s, i) => s + (i.prevValor || 0), 0));
+  return `<section class="card">
+    <div class="g-head"><h2>Vencimentos: próximos 7 dias</h2><div class="g-tot">${fmtBRL(tot)}</div></div>
+    ${its.length ? `<div class="list">${its.map(it => `<button class="item" data-p7="${esc(it.f.id)}" data-k="${it.k}">
+      <div class="i-main"><div class="i-name">${esc(it.f.nome)}</div><div class="i-sub ${it.status === 'atrasado' ? 'bad-t' : ''}" style="text-transform:capitalize">${rotulo(it.prevData)}${it.estimado ? ' · estimado' : ''}</div></div>
+      <div class="i-right"><div class="i-val ${it.prevValor === null ? 'muted' : ''}">${fmtBRL(it.prevValor)}</div></div></button>`).join('')}</div>`
+      : '<p class="small muted">Nada vence nos próximos 7 dias.</p>'}
+  </section>`;
 }
 
 async function editAvulsa(a, k, refresh){
