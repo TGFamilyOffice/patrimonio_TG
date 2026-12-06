@@ -1,0 +1,2720 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#123c3a">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Patrimônio</title>
+<style>
+:root{
+  --bg:#f4f2ec; --surface:#ffffff; --surface2:#f8f7f3; --text:#1c2321; --muted:#66706c;
+  --line:#e2dfd6; --primary:#123c3a; --primary-2:#1d5c58; --on-primary:#fff;
+  --accent:#b8893b; --ok:#2f7d4f; --warn:#a6670f; --warn-bg:#fbf1df; --danger:#b23a2f; --danger-bg:#fbe9e6;
+  --radius:14px; --shadow:0 1px 2px rgba(20,30,28,.06),0 4px 16px rgba(20,30,28,.05);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1514; --surface:#18201f; --surface2:#1d2625; --text:#e8ece9; --muted:#9aa5a1; --line:#2a3533;
+    --primary:#5fb3a8; --primary-2:#7cc7bc; --on-primary:#08201e; --accent:#d9ad5f; --ok:#6cc08f; --warn:#e3a849;
+    --warn-bg:#2b2416; --danger:#ef7f72; --danger-bg:#2e1b19; --shadow:none}
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;line-height:1.25}
+h1{font-size:1.6rem;letter-spacing:-.01em}
+h2{font-size:1.05rem}
+p{margin:.4rem 0}
+.muted{color:var(--muted)}
+.small{font-size:.875rem}
+
+/* layout */
+.center{min-height:100dvh;display:grid;place-items:center;padding:24px 16px}
+.auth{width:100%;max-width:400px}
+.brand{width:52px;height:52px;border-radius:14px;background:var(--primary);display:grid;place-items:center;margin-bottom:16px}
+.brand svg{width:28px;height:28px;stroke:var(--on-primary)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.card + .card{margin-top:14px}
+.card h2{margin-bottom:6px}
+.stack>*+*{margin-top:12px}
+
+.top{position:sticky;top:0;z-index:5;background:var(--primary);color:var(--on-primary);
+  padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:center;gap:12px}
+.top .title{font-weight:650;font-size:1.1rem;flex:1}
+.top .saved{font-size:.78rem;opacity:.8}
+.icon-btn{background:transparent;border:1px solid rgba(255,255,255,.35);color:inherit;border-radius:10px;
+  height:38px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.icon-btn svg{width:18px;height:18px;stroke:currentColor}
+.tabs{display:flex;gap:4px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;
+  top:calc(env(safe-area-inset-top) + 62px);z-index:4}
+.tabs button{flex:0 0 auto;border:0;background:transparent;padding:8px 14px;border-radius:999px;cursor:pointer;color:var(--muted);font-weight:550}
+.tabs button[aria-selected="true"]{background:var(--surface2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.content{max-width:760px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-inset-bottom))}
+
+/* forms */
+label{display:block;font-size:.9rem;font-weight:550}
+label > input, label > select{margin-top:6px}
+input[type=password],input[type=text],select,textarea{width:100%;background:var(--surface2);border:1px solid var(--line);
+  border-radius:10px;padding:11px 12px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--primary-2);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary-2) 22%,transparent)}
+textarea{min-height:140px;resize:vertical;line-height:1.5}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;border:1px solid var(--line);
+  background:var(--surface);padding:11px 16px;cursor:pointer;font-weight:600;min-height:44px}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.block{width:100%}
+.btn:disabled{opacity:.6;cursor:progress}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row .btn{flex:1 1 180px}
+.link{background:none;border:0;color:var(--primary-2);cursor:pointer;padding:8px 0;font-weight:550;text-decoration:underline;text-underline-offset:3px}
+.note{border-radius:10px;padding:10px 12px;font-size:.88rem}
+.note.warn{background:var(--warn-bg);color:var(--warn)}
+.note.danger{background:var(--danger-bg);color:var(--danger)}
+.error{color:var(--danger);font-size:.9rem;min-height:1.3em}
+
+/* status */
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:.92rem}
+.kv dt{color:var(--muted)} .kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:600;padding:3px 10px;border-radius:999px}
+.pill.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.empty{border:1.5px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted)}
+.save-state{font-size:.8rem;color:var(--muted);text-align:right;margin-top:6px;min-height:1.2em}
+
+/* modal + toast */
+.backdrop{position:fixed;inset:0;background:rgba(10,16,15,.45);display:grid;place-items:end center;z-index:50;padding:12px}
+@media (min-width:560px){.backdrop{place-items:center}}
+.modal{width:100%;max-width:440px;background:var(--surface);border-radius:16px;padding:20px;border:1px solid var(--line);
+  max-height:90dvh;overflow:auto;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.modal h2{font-size:1.15rem;margin-bottom:8px}
+.modal .actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.modal .actions .btn{flex:1 1 140px}
+.banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--warn-bg);color:var(--warn);
+  border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:.92rem}
+.banner span{flex:1 1 180px}
+.banner .btn{min-height:38px;padding:8px 14px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);
+  color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.9rem;z-index:60;box-shadow:var(--shadow);max-width:90vw}
+.hidden{display:none !important}
+/* receitas */
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--primary);color:var(--on-primary)}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px}
+.mtitle{font-weight:650;font-size:1.1rem}
+.mtitle::first-letter{text-transform:uppercase}
+.icon-ghost{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:1.5rem;line-height:1;cursor:pointer;color:var(--text)}
+.icon-ghost:disabled{opacity:.35;cursor:default}
+.sum-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sum-l{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.sum-v{font-weight:650;font-size:1rem;font-variant-numeric:tabular-nums}
+@media (min-width:480px){.sum-v{font-size:1.15rem}}
+.ok-t{color:var(--ok)} .bad-t{color:var(--danger)}
+.bar{height:6px;border-radius:99px;background:var(--surface2);margin-top:12px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.bar span{display:block;height:100%;background:var(--ok);border-radius:99px}
+.content > .note, #recBody > .note{margin-top:14px}
+.g-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.g-tot{font-weight:650;font-variant-numeric:tabular-nums}
+.list{display:flex;flex-direction:column}
+.item{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;text-align:left;width:100%;background:transparent;border:0;
+  border-top:1px solid var(--line);padding:12px 2px;cursor:pointer;color:inherit}
+.list .item:first-child{border-top:0}
+.i-main{min-width:0;flex:1}
+.i-name{font-weight:600}
+.i-sub{font-size:.8rem;color:var(--muted);margin-top:2px}
+.i-extra{display:flex;gap:12px;flex-wrap:wrap;font-size:.78rem;color:var(--muted);margin-top:3px}
+.i-extra .up{color:var(--ok)} .i-extra .down{color:var(--danger)}
+.i-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:0 0 auto}
+.i-val{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill.neutral{background:var(--surface2);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.pill.bad{background:var(--danger-bg);color:var(--danger)}
+.pill{white-space:nowrap}
+h3.sub{font-size:.95rem;margin:0}
+.tabs{overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.chart{width:100%;height:auto;display:block;margin-top:8px}
+.chart .ax{font-size:10px;fill:var(--muted)}
+.hbar{display:grid;grid-template-columns:minmax(0,110px) 1fr 56px;gap:8px;align-items:center;font-size:.82rem;margin:6px 0;font-variant-numeric:tabular-nums}
+.hb-l{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb-b{height:10px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.hb-b i{display:block;height:100%;background:var(--primary-2);border-radius:0 3px 3px 0}
+.hb-v{text-align:right}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.78rem;color:var(--muted);margin:6px 0 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.stack-bar{display:flex;height:14px;border-radius:4px;overflow:hidden;gap:2px;margin-top:10px}
+.stack-bar i{display:block;height:100%}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.kpi-v{font-size:1.35rem;font-weight:650;font-variant-numeric:tabular-nums;margin:2px 0}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.chk{display:flex;align-items:center;gap:6px;font-weight:500;font-size:.88rem}
+.chk input{width:18px;height:18px}
+.tbl.orc{table-layout:fixed;font-size:.76rem}
+.tbl.orc td,.tbl.orc th{padding:6px 3px;overflow:hidden;text-overflow:ellipsis}
+.tbl.orc thead th{font-size:.66rem}
+@media (max-width:400px){.sum-v{font-size:.9rem}}
+.tbl.orc tr.sec td{font-weight:700;color:var(--primary-2);padding-top:12px;border-bottom:0;text-transform:uppercase;font-size:.72rem;letter-spacing:.04em}
+.tbl.orc tr.tot td{border-top:1px solid var(--line)}
+.tbl.orc tr.sub td{color:var(--muted);font-size:.78rem}
+.tbl .ind{padding-left:10px;display:inline-block}
+.tlink{padding:0;font-size:inherit;text-decoration:none;color:inherit;font-weight:500}
+.orc-in{display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:center;font-weight:500;font-size:.88rem}
+.orc-in input{margin:0;text-align:right}
+.rbars{display:flex;gap:6px;align-items:flex-end;height:120px;margin-top:10px;border-bottom:1px solid var(--line)}
+.rb{flex:1;display:flex;flex-direction:column;align-items:center;height:100%}
+.rb-bars{flex:1;width:100%;display:flex;gap:2px;align-items:flex-end}
+.rb-bars i{flex:1;border-radius:3px 3px 0 0;min-height:1px}
+.rb span{font-size:.7rem;color:var(--muted);margin-top:3px}
+.item.tx[disabled]{cursor:default;color:inherit}
+.small-btn{min-height:34px;padding:6px 12px;font-size:.88rem}
+.tbl-wrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:.82rem;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{padding:7px 4px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl thead th{font-size:.72rem;text-transform:uppercase;color:var(--muted);letter-spacing:.03em}
+.tbl tr.fut td{color:var(--muted);font-style:italic}
+.tbl tr.seed td{color:var(--muted)}
+.tbl tfoot td{font-weight:700;border-bottom:0;border-top:2px solid var(--line)}
+.mini > div{display:flex;justify-content:space-between;gap:10px;font-size:.88rem;padding:4px 0;font-variant-numeric:tabular-nums}
+.mini > div span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+<input type="file" id="fileInput" accept=".json,application/json" class="hidden">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<script>
+'use strict';
+/* =====================================================================
+   Patrimônio — base do app
+   - Dados criptografados com AES-GCM 256; chave derivada da senha (PBKDF2-SHA256)
+   - Armazenamento local no aparelho (IndexedDB, com localStorage como reserva)
+   - Bloqueio automático, troca de senha, backup criptografado (exportar/importar)
+   ===================================================================== */
+
+const APP_VERSION = '0.4.0';
+const GOOGLE_CLIENT_ID = '354365056021-di2pv01q5mnv95sphb89pa1urm9cfg5e.apps.googleusercontent.com';
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const DRIVE_FILE_NAME = 'Patrimonio_TG - cofre criptografado.json';
+const SCHEMA = 1;
+const KDF_ITER = 600000;
+const VAULT_KEY = 'vault';
+
+const te = new TextEncoder(), td = new TextDecoder();
+const app = document.getElementById('app');
+const fileInput = document.getElementById('fileInput');
+
+/* ---------- utilitários ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate = iso => iso ? new Date(iso).toLocaleString('pt-BR', {dateStyle:'short', timeStyle:'short'}) : '—';
+const daysSince = iso => iso ? (Date.now() - new Date(iso).getTime()) / 864e5 : Infinity;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function b64e(buf){ const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+function b64d(str){ const s = atob(str); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+function fmtBytes(n){ return n < 1024 ? n + ' B' : n < 1048576 ? (n/1024).toFixed(1) + ' KB' : (n/1048576).toFixed(2) + ' MB'; }
+
+const ICON = {
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  logo:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M9 21v-6h6v6"/></svg>'
+};
+
+/* ---------- armazenamento local ---------- */
+const Store = {
+  mode: null, db: null,
+  async init(){
+    try {
+      this.db = await new Promise((res, rej) => {
+        const r = indexedDB.open('patrimonio-db', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+      this.mode = 'IndexedDB';
+    } catch (e) {
+      localStorage.setItem('patrimonio:test', '1'); localStorage.removeItem('patrimonio:test');
+      this.mode = 'localStorage';
+    }
+    try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch(e){}
+  },
+  _tx(mode, fn){
+    return new Promise((res, rej) => {
+      const tx = this.db.transaction('kv', mode); const req = fn(tx.objectStore('kv'));
+      tx.oncomplete = () => res(req.result); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+    });
+  },
+  async get(k){ if (this.mode === 'IndexedDB') return this._tx('readonly', s => s.get(k)); const v = localStorage.getItem('patrimonio:' + k); return v ? JSON.parse(v) : undefined; },
+  async set(k, v){ if (this.mode === 'IndexedDB') return this._tx('readwrite', s => s.put(v, k)); localStorage.setItem('patrimonio:' + k, JSON.stringify(v)); },
+  async del(k){ if (this.mode === 'IndexedDB') return this._tx('readwrite', s => s.delete(k)); localStorage.removeItem('patrimonio:' + k); }
+};
+
+/* ---------- criptografia ---------- */
+const Vault = {
+  async deriveKey(password, salt, iter){
+    const base = await crypto.subtle.importKey('raw', te.encode(password), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:iter, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+  },
+  async seal(session){
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, session.key, te.encode(JSON.stringify(session.data)));
+    return {format:'patrimonio-vault', v:1, kdf:'PBKDF2-SHA256', iter:session.iter, salt:b64e(session.salt), iv:b64e(iv), ct:b64e(ct), savedAt:new Date().toISOString()};
+  },
+  async open(env, password){
+    if (!env || env.format !== 'patrimonio-vault') throw new Error('formato');
+    const salt = b64d(env.salt);
+    const key = await this.deriveKey(password, salt, env.iter);
+    let pt;
+    try { pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64d(env.iv)}, key, b64d(env.ct)); }
+    catch(e){ throw new Error('senha'); }
+    return {key, salt, iter:env.iter, data:JSON.parse(td.decode(pt))};
+  },
+  async decryptWith(env, key){
+    const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64d(env.iv)}, key, b64d(env.ct));
+    return JSON.parse(td.decode(pt));
+  },
+  async create(password, data){
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const key = await this.deriveKey(password, salt, KDF_ITER);
+    return {key, salt, iter:KDF_ITER, data};
+  }
+};
+
+function newData(){
+  const now = new Date().toISOString();
+  return { schema:SCHEMA, createdAt:now, updatedAt:now, lastBackupAt:null,
+           settings:{ autoLockMin:5 }, notes:'', modules:{} };
+}
+function migrate(data){
+  // Ponto único para atualizar a estrutura dos dados conforme novos módulos entrarem.
+  data.settings = Object.assign({autoLockMin:5}, data.settings || {});
+  data.modules = data.modules || {};
+  if (typeof data.notes !== 'string') data.notes = '';
+  if (!data.modules.receitas) data.modules.receitas = seedReceitas();
+  if (!data.modules.despesas) data.modules.despesas = emptyDespesas();
+  if (!data.modules.orcamento) data.modules.orcamento = emptyOrcamento();
+  data.schema = SCHEMA;
+  return data;
+}
+
+/* ---------- sessão ---------- */
+let S = null;               // {key, salt, iter, data} — só existe em memória enquanto desbloqueado
+let saveChain = Promise.resolve();
+let lastSavedEnv = null;
+let failCount = 0, lockUntil = 0;
+let lastActivity = Date.now(), hiddenAt = null;
+let currentTab = 'inicio';
+let viewGen = 0;   // muda a cada nova renderização de tela; evita que campos antigos salvem por cima
+const pending = new Set();
+
+function save(){
+  if (!S) return Promise.resolve();
+  S.data.updatedAt = new Date().toISOString();
+  const session = S;
+  saveChain = saveChain.then(async () => {
+    const env = await Vault.seal(session);
+    await Store.set(VAULT_KEY, env);
+    lastSavedEnv = env;
+    if (Drive.connected) { localRev++; Drive.meta.dirty = true; await Drive.saveMeta(); scheduleSync(); }
+    updateSavedLabel();
+  }).catch(err => { console.error(err); toast('Não foi possível salvar. Tente de novo.'); });
+  return saveChain;
+}
+
+/* =====================================================================
+   Google Drive — sincroniza um único arquivo criptografado (escopo drive.file:
+   o app só enxerga os arquivos que ele mesmo criou)
+   ===================================================================== */
+let localRev = 0;
+const Drive = {
+  token:null, tokenExp:0, status:'off', msg:'', meta:null,
+  blankMeta(){ return {connected:false, fileId:null, baseVersion:0, dirty:false, lastSyncAt:null}; },
+  async loadMeta(){ this.meta = Object.assign(this.blankMeta(), (await Store.get('sync')) || {}); },
+  async saveMeta(){ await Store.set('sync', this.meta); },
+  get connected(){ return !!(this.meta && this.meta.connected); },
+  hasToken(){ return !!this.token && Date.now() < this.tokenExp - 60000; },
+  // Precisa ser chamado a partir de um toque do usuário (abre a janela do Google).
+  authorize(){
+    return new Promise((resolve, reject) => {
+      if (!(window.google && google.accounts && google.accounts.oauth2)) return reject(new Error('gis'));
+      const client = google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID, scope: DRIVE_SCOPE, prompt: '',
+        callback: r => {
+          if (r.error) return reject(new Error(r.error));
+          this.token = r.access_token; this.tokenExp = Date.now() + (Number(r.expires_in) || 3600) * 1000; resolve();
+        },
+        error_callback: e => reject(new Error((e && e.type) || 'popup'))
+      });
+      client.requestAccessToken();
+    });
+  },
+  async api(url, opts = {}){
+    let r;
+    try { r = await fetch(url, {...opts, headers:{...(opts.headers || {}), Authorization:'Bearer ' + this.token}}); }
+    catch(e){ throw Object.assign(new Error('rede'), {code:0}); }
+    if (r.status === 401) { this.token = null; throw Object.assign(new Error('auth'), {code:401}); }
+    if (!r.ok) throw Object.assign(new Error('http ' + r.status), {code:r.status});
+    return r;
+  },
+  async find(){
+    const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
+    const r = await this.api(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&orderBy=modifiedTime%20desc&fields=files(id,version,modifiedTime)`);
+    return (await r.json()).files[0] || null;
+  },
+  async getMeta(id){ return (await this.api(`https://www.googleapis.com/drive/v3/files/${id}?fields=id,version,modifiedTime,trashed`)).json(); },
+  async download(id){ return (await this.api(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).json(); },
+  async create(env){
+    const b = 'patrimonio' + Math.random().toString(36).slice(2);
+    const body = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+      JSON.stringify({name:DRIVE_FILE_NAME, mimeType:'application/json'}) +
+      `\r\n--${b}\r\nContent-Type: application/json\r\n\r\n` + JSON.stringify(env) + `\r\n--${b}--`;
+    return (await this.api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,version,modifiedTime',
+      {method:'POST', headers:{'Content-Type':'multipart/related; boundary=' + b}, body})).json();
+  },
+  async update(id, env){
+    return (await this.api(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media&fields=id,version,modifiedTime`,
+      {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(env)})).json();
+  }
+};
+
+function setDriveStatus(status, msg = ''){ Drive.status = status; Drive.msg = msg; refreshDriveUI(); }
+
+let syncChain = Promise.resolve(), syncTimer = null;
+function scheduleSync(ms = 1500){ clearTimeout(syncTimer); syncTimer = setTimeout(() => runSync(), ms); }
+function runSync(){ syncChain = syncChain.then(doSync).catch(e => console.error(e)); return syncChain; }
+
+// Abre um cofre vindo do Drive. Se a senha tiver sido trocada em outro aparelho, pede a senha nova.
+async function openRemote(env){
+  if (env.salt === b64e(S.salt) && env.iter === S.iter) {
+    try { return await Vault.decryptWith(env, S.key); } catch(e){ /* segue para pedir a senha */ }
+  }
+  let opened = null;
+  const r = await modal({ title:'Senha do cofre no Drive', confirm:'Abrir',
+    html:'<p class="muted small">O cofre no Google Drive está com outra senha (provavelmente alterada em outro aparelho). Digite a senha atual dele. Ela passa a valer também neste aparelho.</p>',
+    fields:[{name:'pw', label:'Senha', type:'password', autocomplete:'current-password'}],
+    validate: async v => { try { opened = await Vault.open(env, v.pw); return ''; } catch(e){ return 'Senha incorreta.'; } } });
+  if (!r || !opened) return null;
+  S.key = opened.key; S.salt = opened.salt; S.iter = opened.iter;
+  return opened.data;
+}
+
+async function adoptRemote(data, env){
+  S.data = migrate(data);
+  await Store.set(VAULT_KEY, env);
+  lastSavedEnv = env;
+  updateSavedLabel();
+  if (!pending.size && !modalEl && document.getElementById('view')) go(currentTab);
+}
+
+async function stashConflict(data){
+  const env = await Vault.seal({key:S.key, salt:S.salt, iter:S.iter, data});
+  await Store.set('conflict', {env, at:new Date().toISOString()});
+}
+
+async function doSync(){
+  if (!S || !Drive.connected) return;
+  if (!Drive.hasToken()) { setDriveStatus('need-auth'); return; }
+  if (pending.size) { scheduleSync(2000); return; }
+  await saveChain;
+  const m = Drive.meta, revAtStart = localRev;
+  setDriveStatus('syncing');
+  try {
+    let remote = null;
+    if (m.fileId) {
+      try { remote = await Drive.getMeta(m.fileId); if (remote.trashed) remote = null; }
+      catch(e){ if (e.code !== 404) throw e; }
+    }
+    const localEnv = async () => lastSavedEnv || await Store.get(VAULT_KEY);
+    if (!remote) {
+      const f = await Drive.create(await localEnv());
+      m.fileId = f.id; m.baseVersion = Number(f.version);
+      if (localRev === revAtStart) m.dirty = false;
+    } else {
+      const rv = Number(remote.version);
+      if (rv > m.baseVersion) {
+        const env = await Drive.download(m.fileId);
+        const remoteData = await openRemote(env);
+        if (!remoteData) { setDriveStatus('error', 'Senha do Drive não informada'); return; }
+        if (m.dirty) {
+          const localNewer = new Date(S.data.updatedAt) >= new Date(remoteData.updatedAt);
+          await stashConflict(localNewer ? remoteData : S.data);
+          if (localNewer) {
+            if (env.salt !== b64e(S.salt) || !lastSavedEnv || lastSavedEnv.salt !== b64e(S.salt)) await save();
+            const f = await Drive.update(m.fileId, await localEnv()); m.baseVersion = Number(f.version);
+          } else { await adoptRemote(remoteData, env); m.baseVersion = rv; }
+          m.dirty = false;
+          toast('Havia alterações em dois aparelhos. Mantive a mais recente; a outra ficou guardada em Ajustes.');
+        } else { await adoptRemote(remoteData, env); m.baseVersion = rv; }
+      } else if (m.dirty) {
+        const f = await Drive.update(m.fileId, await localEnv());
+        m.baseVersion = Number(f.version);
+        if (localRev === revAtStart) m.dirty = false;
+      }
+    }
+    m.lastSyncAt = new Date().toISOString();
+    await Drive.saveMeta();
+    setDriveStatus('ok');
+    if (m.dirty) scheduleSync(500);
+  } catch(e) {
+    console.error(e);
+    if (e.code === 401) setDriveStatus('need-auth');
+    else setDriveStatus('error', navigator.onLine ? 'Falha ao sincronizar' : 'Sem internet');
+  }
+}
+
+// Botão "Conectar/Reconectar ao Google Drive" (com o app desbloqueado)
+async function connectDrive(){
+  try { await Drive.authorize(); }
+  catch(e){ toast(e.message === 'gis' ? 'Não consegui falar com o Google. Verifique a internet.' : 'Conexão com o Google cancelada.'); return; }
+  const m = Drive.meta;
+  if (!m.connected) {
+    setDriveStatus('syncing');
+    try {
+      const found = await Drive.find();
+      if (found) {
+        const env = await Drive.download(found.id);
+        const choice = await modal({ title:'Já existe um cofre no Drive', cancel:'',
+          html:`<p>Encontrei dados salvos no Drive em <b>${fmtDate(env.savedAt)}</b>.</p><p class="muted small">Escolha quais dados ficam valendo. Os outros são substituídos.</p>`,
+          confirm:'Usar os dados do Drive', alt:'Manter os deste aparelho' });
+        m.fileId = found.id; m.baseVersion = Number(found.version);
+        if (choice && !choice.__alt) {
+          const data = await openRemote(env);
+          if (!data) { setDriveStatus('off'); return; }
+          await adoptRemote(data, env); m.dirty = false;
+        } else {
+          m.dirty = true; m.baseVersion = Number(found.version);
+        }
+      } else { m.fileId = null; m.dirty = true; }
+      m.connected = true; await Drive.saveMeta();
+      toast('Google Drive conectado.');
+    } catch(e){ console.error(e); setDriveStatus('error', 'Falha ao conectar'); return; }
+  }
+  runSync();
+}
+
+async function disconnectDrive(){
+  const r = await modal({ title:'Desconectar o Google Drive?', confirm:'Desconectar',
+    html:'<p class="muted small">A sincronização para neste aparelho. O arquivo criptografado continua no seu Drive e pode ser reconectado depois.</p>' });
+  if (!r) return;
+  try { if (Drive.token && window.google) google.accounts.oauth2.revoke(Drive.token, () => {}); } catch(e){}
+  Drive.token = null; Drive.meta = Drive.blankMeta(); await Drive.saveMeta();
+  setDriveStatus('off'); toast('Google Drive desconectado.');
+}
+
+// Primeira tela de um aparelho novo: baixar o cofre que já está no Drive.
+async function restoreFromDrive(){
+  try { await Drive.authorize(); }
+  catch(e){ toast(e.message === 'gis' ? 'Não consegui falar com o Google. Verifique a internet.' : 'Conexão com o Google cancelada.'); return; }
+  let found, env;
+  try {
+    found = await Drive.find();
+    if (!found) { toast('Não encontrei nenhum cofre no seu Google Drive.'); return; }
+    env = await Drive.download(found.id);
+  } catch(e){ toast('Falha ao acessar o Google Drive.'); return; }
+  let opened = null;
+  const r = await modal({ title:'Abrir cofre do Google Drive', confirm:'Abrir',
+    html:`<p class="muted small">Cofre salvo em ${fmtDate(env.savedAt)}. Digite a senha dele.</p>`,
+    fields:[{name:'pw', label:'Senha', type:'password', autocomplete:'current-password'}],
+    validate: async v => { try { opened = await Vault.open(env, v.pw); return ''; } catch(e){ return 'Senha incorreta.'; } } });
+  if (!r || !opened) return;
+  S = opened; S.data = migrate(S.data);
+  await Store.set(VAULT_KEY, env); lastSavedEnv = env;
+  Drive.meta = Object.assign(Drive.blankMeta(), {connected:true, fileId:found.id, baseVersion:Number(found.version), lastSyncAt:new Date().toISOString()});
+  await Drive.saveMeta();
+  lastActivity = Date.now(); currentTab = 'inicio';
+  renderShell(); setDriveStatus('ok'); toast('Dados do Google Drive carregados.');
+}
+
+function refreshDriveUI(){
+  updateSavedLabel();
+  const banner = document.getElementById('driveBanner');
+  if (banner) {
+    const show = S && Drive.connected && (Drive.status === 'need-auth' || Drive.status === 'error');
+    banner.classList.toggle('hidden', !show);
+    if (show) {
+      banner.innerHTML = Drive.status === 'need-auth'
+        ? `<span>Toque para reconectar o Google Drive e sincronizar.</span><button class="btn primary" id="reconnect">Reconectar</button>`
+        : `<span>${esc(Drive.msg || 'Falha ao sincronizar')}. Os dados continuam salvos neste aparelho.</span><button class="btn" id="reconnect">Tentar de novo</button>`;
+      document.getElementById('reconnect').addEventListener('click', () => Drive.hasToken() ? runSync() : connectDrive());
+    }
+  }
+  const card = document.getElementById('driveCard');
+  if (card) renderDriveCard(card);
+}
+async function wipeLocal(){
+  await Store.del(VAULT_KEY); await Store.del('conflict'); await Store.del('sync');
+  Drive.meta = Drive.blankMeta(); Drive.token = null; Drive.status = 'off';
+}
+async function flushPending(){ for (const fn of [...pending]) await fn(); }
+
+async function lock(){
+  await flushPending();
+  await saveChain;
+  S = null; viewGen++; closeModal();
+  renderUnlock();
+}
+
+/* ---------- bloqueio automático ---------- */
+['pointerdown','keydown','touchstart','scroll'].forEach(ev => addEventListener(ev, () => { lastActivity = Date.now(); }, {passive:true}));
+setInterval(() => {
+  if (S && Date.now() - lastActivity > S.data.settings.autoLockMin * 60000) lock();
+}, 10000);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); flushPending(); }
+  else if (S && hiddenAt && Date.now() - hiddenAt > Math.min(S.data.settings.autoLockMin, 2) * 60000) lock();
+  else if (S && Drive.connected) Drive.hasToken() ? runSync() : setDriveStatus('need-auth');
+});
+addEventListener('pagehide', () => { flushPending(); });
+setInterval(() => { if (S && Drive.connected && !document.hidden && Drive.hasToken()) runSync(); }, 30000);
+addEventListener('online', () => { if (S && Drive.connected && Drive.hasToken()) runSync(); });
+
+/* ---------- UI: modal e aviso ---------- */
+let modalEl = null;
+function closeModal(){ if (modalEl) { modalEl.remove(); modalEl = null; } }
+function modal({title, html = '', fields = [], confirm = 'Confirmar', cancel = 'Cancelar', alt = '', danger = false, validate}){
+  closeModal();
+  return new Promise(resolve => {
+    const wrap = document.createElement('div');
+    wrap.className = 'backdrop';
+    wrap.innerHTML = `<form class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <h2>${esc(title)}</h2>${html}
+      <div class="stack" style="margin-top:12px">${fields.map(f =>
+        f.type === 'select'
+          ? `<label>${esc(f.label)}<select name="${f.name}">${f.options.map(([v, t]) => `<option value="${esc(v)}" ${String(f.value) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`
+          : `<label>${esc(f.label)}<input type="${f.type || 'text'}" name="${f.name}" value="${esc(f.value ?? '')}" ${f.inputmode ? `inputmode="${f.inputmode}"` : ''} autocomplete="${f.autocomplete || 'off'}" ${f.required === false ? '' : 'required'}></label>`).join('')}</div>
+      <div class="error" data-err></div>
+      <div class="actions">
+        ${cancel ? `<button type="button" class="btn" data-cancel>${esc(cancel)}</button>` : ''}
+        ${alt ? `<button type="button" class="btn" data-alt>${esc(alt)}</button>` : ''}
+        <button type="submit" class="btn ${danger ? 'danger' : 'primary'}">${esc(confirm)}</button>
+      </div></form>`;
+    document.body.appendChild(wrap); modalEl = wrap;
+    const form = wrap.querySelector('form'), err = wrap.querySelector('[data-err]'), ok = form.querySelector('[type=submit]');
+    const first = form.querySelector('input'); (first || ok).focus();
+    const done = v => { closeModal(); resolve(v); };
+    wrap.querySelector('[data-cancel]')?.addEventListener('click', () => done(null));
+    wrap.querySelector('[data-alt]')?.addEventListener('click', () => done({__alt:true}));
+    wrap.addEventListener('click', e => { if (e.target === wrap && cancel) done(null); });
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const values = Object.fromEntries(new FormData(form));
+      if (validate) {
+        ok.disabled = true; const label = ok.textContent; ok.textContent = 'Aguarde…'; err.textContent = '';
+        try { const msg = await validate(values); if (msg) { err.textContent = msg; return; } }
+        finally { ok.disabled = false; ok.textContent = label; }
+      }
+      done(values);
+    });
+  });
+}
+let toastTimer;
+function toast(msg){
+  document.querySelector('.toast')?.remove();
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 3200);
+}
+
+function pwProblem(p1, p2){
+  if (!p1 || p1.length < 8) return 'Use pelo menos 8 caracteres.';
+  if (p2 !== undefined && p1 !== p2) return 'As senhas não coincidem.';
+  return '';
+}
+
+/* ---------- telas de acesso ---------- */
+function renderSetup(){
+  app.innerHTML = `<main class="center"><div class="auth">
+    <div class="brand">${ICON.logo}</div>
+    <h1>Patrimônio</h1>
+    <p class="muted">Crie a senha que vai proteger seus dados. Tudo fica criptografado neste aparelho e nos backups.</p>
+    <form class="card stack" id="f" style="margin-top:18px">
+      <label>Senha<input type="password" id="p1" autocomplete="new-password" required></label>
+      <label>Confirme a senha<input type="password" id="p2" autocomplete="new-password" required></label>
+      <div class="note warn">Não existe recuperação de senha. Se ela for esquecida, os dados não podem ser abertos por ninguém.</div>
+      <div class="error" id="err"></div>
+      <button class="btn primary block" type="submit" id="go">Criar cofre</button>
+    </form>
+    <div class="card stack" style="margin-top:14px">
+      <p class="small muted" style="margin:0">Já usa o app em outro aparelho?</p>
+      <button class="btn block" id="fromDrive" type="button">Restaurar do Google Drive</button>
+      <button class="link" id="restore" type="button">Restaurar de um arquivo de backup</button>
+    </div>
+  </div></main>`;
+  document.getElementById('f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const p1 = document.getElementById('p1').value, p2 = document.getElementById('p2').value;
+    const msg = pwProblem(p1, p2); const err = document.getElementById('err');
+    if (msg) { err.textContent = msg; return; }
+    const go = document.getElementById('go'); go.disabled = true; go.textContent = 'Criando…';
+    S = await Vault.create(p1, migrate(newData()));
+    Drive.meta = Drive.blankMeta(); await Drive.saveMeta();
+    await save();
+    renderShell();
+    toast('Cofre criado.');
+  });
+  document.getElementById('fromDrive').addEventListener('click', restoreFromDrive);
+  document.getElementById('restore').addEventListener('click', () => importBackup(true));
+}
+
+function renderUnlock(){
+  app.innerHTML = `<main class="center"><div class="auth">
+    <div class="brand">${ICON.lock}</div>
+    <h1>Patrimônio</h1>
+    <p class="muted">Digite sua senha para abrir.</p>
+    <form class="card stack" id="f" style="margin-top:18px">
+      <label>Senha<input type="password" id="pw" autocomplete="current-password" required autofocus></label>
+      <div class="error" id="err"></div>
+      <button class="btn primary block" type="submit" id="go">Desbloquear</button>
+    </form>
+    <div class="row" style="justify-content:space-between">
+      <button class="link" id="restore">Restaurar backup</button>
+      <button class="link" id="forgot">Esqueci a senha</button>
+    </div>
+  </div></main>`;
+  const err = document.getElementById('err'), go = document.getElementById('go'), pw = document.getElementById('pw');
+  pw.focus();
+  document.getElementById('f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const wait = Math.ceil((lockUntil - Date.now()) / 1000);
+    if (wait > 0) { err.textContent = `Muitas tentativas. Aguarde ${wait}s.`; return; }
+    go.disabled = true; go.textContent = 'Abrindo…'; err.textContent = '';
+    try {
+      const env = await Store.get(VAULT_KEY);
+      S = await Vault.open(env, pw.value);
+      const hadRec = !!(S.data.modules && S.data.modules.receitas);
+      S.data = migrate(S.data); lastSavedEnv = env; failCount = 0;
+      if (!hadRec) save();
+      lastActivity = Date.now();
+      renderShell();
+      if (Drive.connected) Drive.hasToken() ? runSync() : setDriveStatus('need-auth');
+    } catch(ex) {
+      failCount++;
+      if (failCount >= 5) lockUntil = Date.now() + 30000 * (failCount - 4);
+      err.textContent = ex.message === 'senha' ? 'Senha incorreta.' : 'Não foi possível abrir os dados.';
+      go.disabled = false; go.textContent = 'Desbloquear'; pw.select();
+    }
+  });
+  document.getElementById('restore').addEventListener('click', () => importBackup(true));
+  document.getElementById('forgot').addEventListener('click', async () => {
+    const r = await modal({ title:'Esqueci a senha', danger:true, confirm:'Apagar tudo',
+      html:`<p>Por segurança, não há como recuperar a senha. As opções são:</p>
+        <p>• <b>restaurar um backup</b> cuja senha você lembre; ou<br>• <b>apagar os dados deste aparelho</b> e começar de novo.</p>
+        <p class="note danger">Para apagar, digite APAGAR abaixo. Isso não afeta backups já exportados.</p>`,
+      fields:[{name:'c', label:'Confirmação'}],
+      validate: v => v.c.trim().toUpperCase() === 'APAGAR' ? '' : 'Digite APAGAR para confirmar.' });
+    if (r) { await wipeLocal(); renderSetup(); toast('Dados deste aparelho apagados.'); }
+  });
+}
+
+/* ---------- app desbloqueado ---------- */
+function updateSavedLabel(){
+  const el = document.getElementById('savedLbl');
+  if (!el || !S) return;
+  let t = 'Salvo ' + fmtDate(S.data.updatedAt);
+  if (Drive.connected) {
+    const st = {syncing:'Drive: sincronizando…', ok:'Drive ✓ ' + (Drive.meta.lastSyncAt ? new Date(Drive.meta.lastSyncAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) : ''),
+                'need-auth':'Drive: reconectar', error:'Drive: erro', off:'Drive'}[Drive.status] || 'Drive';
+    t += ' · ' + st;
+  }
+  el.textContent = t;
+}
+
+function renderShell(){
+  recMes = null; recAno = null; despMes = null; cartMes = null; orcMes = null; orcTri = null; orcAno = null;
+  app.innerHTML = `
+    <header class="top">
+      <div><div class="title">Patrimônio</div><div class="saved" id="savedLbl"></div></div>
+      <span style="flex:1"></span>
+      <button class="icon-btn" id="lockBtn" title="Bloquear">${ICON.lock}<span>Bloquear</span></button>
+    </header>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="inicio">Início</button>
+      <button role="tab" data-tab="receitas">Receitas</button>
+      <button role="tab" data-tab="despesas">Despesas</button>
+      <button role="tab" data-tab="orcamento">Orçamento</button>
+      <button role="tab" data-tab="ajustes">Ajustes</button>
+    </nav>
+    <main class="content"><div id="driveBanner" class="banner hidden"></div><div id="view"></div></main>`;
+  document.getElementById('lockBtn').addEventListener('click', lock);
+  app.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => go(b.dataset.tab)));
+  refreshDriveUI();
+  go(currentTab);
+}
+
+async function go(tab){
+  await flushPending();
+  currentTab = tab; viewGen++;
+  app.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  app.querySelector(`.tabs button[data-tab="${tab}"]`)?.scrollIntoView({inline:'nearest', block:'nearest'});
+  const view = document.getElementById('view');
+  ({ajustes:renderAjustes, receitas:renderReceitas, despesas:renderDespesas, orcamento:renderOrcamento}[tab] || renderInicio)(view);
+  window.scrollTo(0, 0);
+}
+
+function backupPill(){
+  if (Drive.connected && daysSince(Drive.meta.lastSyncAt) < 3) return '<span class="pill ok">Sincronizado com o Drive</span>';
+  const d = daysSince(S.data.lastBackupAt);
+  if (d === Infinity) return '<span class="pill warn">Nenhum backup ainda</span>';
+  if (d > 30) return `<span class="pill warn">Último backup há ${Math.floor(d)} dias</span>`;
+  return `<span class="pill ok">Backup em dia</span>`;
+}
+
+function renderInicio(view){
+  if (!RC().fontes.length && !RD().fontes.length) {
+    view.innerHTML = `<section class="card stack"><h2>Comece pelos seus dados</h2>
+      <p class="muted small">O código do app não guarda dados pessoais. Importe o pacote de dados (arquivo .json que você recebeu) ou restaure um backup.</p>
+      <button class="btn primary" id="impPac">Importar pacote de dados</button></section>`;
+    document.getElementById('impPac').addEventListener('click', importarPacote);
+    return;
+  }
+  view.innerHTML = `
+    ${cardResultadoInicio()}
+    ${cardReceitasInicio()}
+    ${cardDespesasInicio()}
+    <section class="card">
+      <div class="row" style="align-items:center;justify-content:space-between">
+        <h2>Cofre protegido</h2><span class="pill ok">Criptografado</span>
+      </div>
+      <dl class="kv" style="margin-top:10px">
+        <dt>Última alteração</dt><dd>${fmtDate(S.data.updatedAt)}</dd>
+        <dt>Criado em</dt><dd>${fmtDate(S.data.createdAt)}</dd>
+        <dt>Backup</dt><dd>${backupPill()}</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>Anotações protegidas</h2>
+      <p class="muted small">Espaço livre, também criptografado. Use para testar: escreva algo, bloqueie e desbloqueie.</p>
+      <textarea id="notes" placeholder="Ex.: pendências, ideias para o planejamento…"></textarea>
+      <div class="save-state" id="noteState"></div>
+    </section>`;
+
+  const ta = document.getElementById('notes'), st = document.getElementById('noteState');
+  ta.value = S.data.notes;
+  const gen = viewGen;
+  let timer = null;
+  const commit = async () => {
+    clearTimeout(timer); pending.delete(commit);
+    if (!S || gen !== viewGen || S.data.notes === ta.value) return;
+    S.data.notes = ta.value; st.textContent = 'Salvando…';
+    await save(); if (st.isConnected) st.textContent = 'Salvo';
+  };
+  ta.addEventListener('input', () => {
+    st.textContent = 'Alterações não salvas'; pending.add(commit);
+    clearTimeout(timer); timer = setTimeout(commit, 700);
+  });
+  ta.addEventListener('blur', commit);
+  document.getElementById('goRec')?.addEventListener('click', () => go('receitas'));
+  document.getElementById('goDesp')?.addEventListener('click', () => go('despesas'));
+  document.getElementById('goOrc')?.addEventListener('click', () => go('orcamento'));
+}
+
+function renderAjustes(view){
+  const size = lastSavedEnv ? JSON.stringify(lastSavedEnv).length : 0;
+  view.innerHTML = `
+    <section class="card stack">
+      <h2>Segurança</h2>
+      <label>Bloquear automaticamente após
+        <select id="autolock">
+          ${[1,2,5,10,15,30].map(m => `<option value="${m}" ${S.data.settings.autoLockMin === m ? 'selected' : ''}>${m} min sem uso</option>`).join('')}
+        </select>
+      </label>
+      <button class="btn" id="chpw">Alterar senha</button>
+    </section>
+
+    <section class="card stack" id="driveCard"></section>
+
+    <section class="card stack">
+      <div class="row" style="align-items:center;justify-content:space-between"><h2>Backup em arquivo</h2>${Drive.connected ? '' : backupPill()}</div>
+      <p class="muted small">Cópia extra, opcional com o Google Drive conectado. O arquivo sai criptografado com a sua senha.</p>
+      <div class="row">
+        <button class="btn primary" id="exp">Exportar backup</button>
+        <button class="btn" id="imp">Importar backup</button>
+      </div>
+    </section>
+
+    <section class="card stack">
+      <h2>Pacote de dados</h2>
+      <p class="muted small">Arquivo .json com dados iniciais (receitas, despesas, faturas, financiamento). Módulos que já existem só são substituídos se você confirmar.</p>
+      <button class="btn" id="pac">Importar pacote de dados</button>
+    </section>
+
+    <section class="card">
+      <h2>Sobre</h2>
+      <dl class="kv" style="margin-top:8px">
+        <dt>Versão</dt><dd>${APP_VERSION}</dd>
+        <dt>Armazenamento</dt><dd>${Store.mode}</dd>
+        <dt>Tamanho dos dados</dt><dd>${fmtBytes(size)}</dd>
+        <dt>Criptografia</dt><dd>AES-GCM 256 · PBKDF2</dd>
+      </dl>
+    </section>
+
+    <section class="card stack">
+      <h2>Apagar dados deste aparelho</h2>
+      <p class="muted small">Remove o cofre só deste navegador. Backups exportados continuam valendo.</p>
+      <button class="btn danger" id="wipe">Apagar dados deste aparelho</button>
+    </section>`;
+
+  document.getElementById('autolock').addEventListener('change', async e => {
+    S.data.settings.autoLockMin = Number(e.target.value); await save(); toast('Bloqueio automático atualizado.');
+  });
+  document.getElementById('chpw').addEventListener('click', changePassword);
+  document.getElementById('pac').addEventListener('click', importarPacote);
+  renderDriveCard(document.getElementById('driveCard'));
+  document.getElementById('exp').addEventListener('click', exportBackup);
+  document.getElementById('imp').addEventListener('click', () => importBackup(false));
+  document.getElementById('wipe').addEventListener('click', async () => {
+    const r = await modal({ title:'Apagar dados deste aparelho?', danger:true, confirm:'Apagar',
+      html:`<p class="note danger">Se você não tiver um backup recente, os dados serão perdidos. Digite APAGAR para confirmar.</p>`,
+      fields:[{name:'c', label:'Confirmação'}],
+      validate: v => v.c.trim().toUpperCase() === 'APAGAR' ? '' : 'Digite APAGAR para confirmar.' });
+    if (!r) return;
+    pending.clear(); await saveChain; await wipeLocal(); S = null; lastSavedEnv = null;
+    renderSetup(); toast('Dados apagados deste aparelho.');
+  });
+}
+
+async function renderDriveCard(card){
+  const m = Drive.meta, conflict = await Store.get('conflict');
+  if (!card.isConnected) return;
+  const pill = !m.connected ? '<span class="pill warn">Desconectado</span>'
+    : Drive.status === 'ok' ? '<span class="pill ok">Sincronizado</span>'
+    : Drive.status === 'syncing' ? '<span class="pill ok">Sincronizando…</span>'
+    : '<span class="pill warn">' + (Drive.status === 'need-auth' ? 'Reconectar' : 'Com erro') + '</span>';
+  card.innerHTML = `
+    <div class="row" style="align-items:center;justify-content:space-between"><h2>Google Drive</h2>${pill}</div>
+    <p class="muted small">Salva automaticamente um único arquivo criptografado no seu Google Drive pessoal e mantém os aparelhos iguais. O Google não consegue ler o conteúdo.</p>
+    ${m.connected ? `<dl class="kv"><dt>Última sincronização</dt><dd>${fmtDate(m.lastSyncAt)}</dd>
+      ${Drive.status === 'error' ? `<dt>Problema</dt><dd>${esc(Drive.msg)}</dd>` : ''}</dl>` : ''}
+    <div class="row">
+      ${m.connected
+        ? `<button class="btn primary" id="dSync">${Drive.hasToken() ? 'Sincronizar agora' : 'Reconectar'}</button><button class="btn" id="dOff">Desconectar</button>`
+        : `<button class="btn primary" id="dOn">Conectar ao Google Drive</button>`}
+    </div>
+    ${conflict ? `<div class="note warn">Em ${fmtDate(conflict.at)} houve alterações em dois aparelhos ao mesmo tempo. Mantive a mais recente; a outra versão está guardada aqui.</div>
+      <div class="row"><button class="btn" id="cDl">Baixar versão guardada</button><button class="btn" id="cDel">Descartar</button></div>` : ''}`;
+  card.querySelector('#dOn')?.addEventListener('click', connectDrive);
+  card.querySelector('#dOff')?.addEventListener('click', disconnectDrive);
+  card.querySelector('#dSync')?.addEventListener('click', () => Drive.hasToken() ? runSync() : connectDrive());
+  card.querySelector('#cDl')?.addEventListener('click', () => downloadEnv(conflict.env, `patrimonio-versao-guardada-${conflict.at.slice(0,10)}.json`));
+  card.querySelector('#cDel')?.addEventListener('click', async () => { await Store.del('conflict'); renderDriveCard(card); });
+}
+
+function downloadEnv(env, name){
+  const blob = new Blob([JSON.stringify(env)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+async function changePassword(){
+  const r = await modal({ title:'Alterar senha', confirm:'Alterar',
+    html:'<p class="muted small">Backups antigos continuam abrindo com a senha antiga. Depois de alterar, exporte um backup novo.</p>',
+    fields:[
+      {name:'cur', label:'Senha atual', type:'password', autocomplete:'current-password'},
+      {name:'p1', label:'Nova senha', type:'password', autocomplete:'new-password'},
+      {name:'p2', label:'Confirme a nova senha', type:'password', autocomplete:'new-password'}],
+    validate: async v => {
+      try { await Vault.open(await Store.get(VAULT_KEY), v.cur); } catch(e) { return 'Senha atual incorreta.'; }
+      return pwProblem(v.p1, v.p2);
+    }});
+  if (!r) return;
+  const fresh = await Vault.create(r.p1, S.data);
+  S = fresh; await save();
+  toast('Senha alterada. Exporte um backup novo.');
+}
+
+async function exportBackup(){
+  await flushPending();
+  S.data.lastBackupAt = new Date().toISOString();
+  await save();
+  const blob = new Blob([JSON.stringify(lastSavedEnv)], {type:'application/json'});
+  const name = `patrimonio-backup-${new Date().toISOString().slice(0,10)}.json`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast('Backup gerado: ' + name);
+  if (currentTab === 'ajustes') go('ajustes');
+}
+
+function pickFile(){
+  return new Promise(resolve => {
+    fileInput.value = '';
+    fileInput.onchange = () => resolve(fileInput.files[0] || null);
+    fileInput.click();
+  });
+}
+
+async function importBackup(fromLockScreen){
+  const file = await pickFile(); if (!file) return;
+  let env;
+  try { env = JSON.parse(await file.text()); if (env.format !== 'patrimonio-vault') throw 0; }
+  catch(e){ toast('Esse arquivo não é um backup do Patrimônio.'); return; }
+
+  let opened = null;
+  const r = await modal({ title:'Restaurar backup', confirm:'Restaurar',
+    html:`<p class="muted small">Backup salvo em ${fmtDate(env.savedAt)}. Digite a senha <b>usada nesse backup</b>.</p>
+      <p class="note warn">Os dados atuais deste aparelho serão substituídos pelos do backup.</p>`,
+    fields:[{name:'pw', label:'Senha do backup', type:'password', autocomplete:'current-password'}],
+    validate: async v => { try { opened = await Vault.open(env, v.pw); return ''; } catch(e){ return 'Senha incorreta para este backup.'; } }
+  });
+  if (!r || !opened) return;
+  opened.data = migrate(opened.data);
+
+  if (S && !fromLockScreen) {
+    // Mantém a senha atual deste aparelho; só os dados vêm do backup.
+    pending.clear(); S.data = opened.data; await save();
+    toast('Backup restaurado.'); go('inicio');
+  } else {
+    // Sem sessão aberta: a senha do backup passa a ser a senha deste aparelho.
+    S = opened; await save(); lastActivity = Date.now();
+    currentTab = 'inicio'; renderShell(); toast('Backup restaurado. A senha é a mesma do backup.');
+  }
+}
+
+/* =====================================================================
+   RECEITAS — empresas, imóveis e FIIs
+   Modelo: "fontes" de receita geram previsões mês a mês; o que o usuário
+   altera ou confirma fica em "lanc" (lançamentos por mês).
+   ===================================================================== */
+const BRL = new Intl.NumberFormat('pt-BR', {style:'currency', currency:'BRL'});
+const fmtBRL = v => (v === null || v === undefined || isNaN(v)) ? '—' : BRL.format(v);
+const fmtNum = (v, d = 2) => (v === null || v === undefined || isNaN(v)) ? '—' : v.toLocaleString('pt-BR', {minimumFractionDigits:d, maximumFractionDigits:d});
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const MESES_C = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const pad2 = n => String(n).padStart(2, '0');
+const ymKey = (y, m) => `${y}-${pad2(m)}`;
+const parseYM = k => { const [y, m] = k.split('-').map(Number); return {y, m}; };
+const addMonths = (k, n) => { let {y, m} = parseYM(k); m += n; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return ymKey(y, m); };
+const ymLabel = k => { const {y, m} = parseYM(k); return `${MESES[m - 1]} de ${y}`; };
+const isoDate = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const todayISO = () => isoDate(new Date());
+const currentYM = () => todayISO().slice(0, 7);
+const fmtDM = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '—';
+const round2 = v => Math.round(v * 100) / 100;
+function parseBRL(s){
+  if (s === null || s === undefined) return null;
+  s = String(s).replace(/R\$|\s/g, '');
+  if (!s) return null;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const n = Number(s);
+  return isFinite(n) ? n : NaN;
+}
+
+/* ---------- dias úteis (feriados nacionais, incluindo Carnaval, Sexta-feira Santa e Corpus Christi) ---------- */
+const holidayCache = {};
+function easter(y){
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+        g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+        l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+        month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(y, month - 1, day);
+}
+function holidays(y){
+  if (holidayCache[y]) return holidayCache[y];
+  const s = new Set(['01-01','04-21','05-01','09-07','10-12','11-02','11-15','11-20','12-25'].map(md => `${y}-${md}`));
+  const e = easter(y);
+  for (const off of [-48, -47, -2, 60]) { const d = new Date(e); d.setDate(d.getDate() + off); s.add(isoDate(d)); }
+  return (holidayCache[y] = s);
+}
+const isBusiness = d => { const w = d.getDay(); return w !== 0 && w !== 6 && !holidays(d.getFullYear()).has(isoDate(d)); };
+function nthBusinessDay(y, m, n){
+  const d = new Date(y, m - 1, 1); let c = 0;
+  for (let i = 0; i < 40; i++) { if (isBusiness(d) && ++c === n) return isoDate(d); d.setDate(d.getDate() + 1); }
+  return isoDate(d);
+}
+function dayOrNextBusiness(y, m, day){
+  const d = new Date(y, m - 1, Math.min(day, new Date(y, m, 0).getDate()));
+  while (!isBusiness(d)) d.setDate(d.getDate() + 1);
+  return isoDate(d);
+}
+
+/* ---------- dados iniciais (vindos da planilha) ---------- */
+// Os dados pessoais não ficam no código (que é público): entram pelo pacote de dados ou pelo backup.
+function seedReceitas(){
+  return {v:1, inicio:'2026-12', empresas:[], imoveis:[], fiis:[], fontes:[], lanc:{}, hist:{}, saldoInicial:{}};
+}
+
+/* ---------- cálculo ---------- */
+const GRUPOS = [{id:'empresas', nome:'Empresas'}, {id:'imoveis', nome:'Imóveis'}, {id:'fiis', nome:'FIIs'}];
+const TIPOS = {prolabore:'Pró-labore', distribuicao:'Distribuição de lucros', bonificacao:'Bonificação', aluguel:'Aluguel', dividendos:'Dividendos de imóvel', fii:'Rendimento de FII'};
+const SITUACOES = {alugado:'Alugado', vago:'Vago', pool:'Pool hoteleiro', reforma:'Em reforma'};
+const LIMITE_DIVIDENDOS = 50000;
+
+const RC = () => S.data.modules.receitas;
+const lancOf = (k, id) => (RC().lanc[k] || {})[id] || null;
+const histOf = (k, id) => { const h = (RC().hist[k] || {})[id]; return h === undefined ? null : h; };
+const fiiOf = f => RC().fiis.find(x => x.id === f.fii) || null;
+const empresaNome = id => (RC().empresas.find(e => e.id === id) || {}).nome || '';
+const imovelOf = id => RC().imoveis.find(i => i.id === id) || null;
+
+function fonteAtiva(f, k){
+  if (k < (f.inicio || RC().inicio)) return false;
+  if (f.fim && k > f.fim) return false;
+  if (f.freq === 'anual' && parseYM(k).m !== f.mes) return false;
+  return true;
+}
+function prevDate(f, k){
+  const {y, m} = parseYM(k);
+  return f.dia.tipo === 'util' ? nthBusinessDay(y, m, f.dia.n) : dayOrNextBusiness(y, m, f.dia.n);
+}
+// Rendimento por cota previsto: o informado no mês, senão o do mês anterior.
+function porCotaPrev(f, k, depth = 0){
+  const l = lancOf(k, f.id);
+  if (l && l.porCota !== undefined && l.porCota !== null) return l.porCota;
+  return depth > 60 ? null : porCotaEfetivo(f, addMonths(k, -1), depth + 1);
+}
+function porCotaEfetivo(f, k, depth = 0){
+  const fii = fiiOf(f);
+  if (k < (f.inicio || RC().inicio)) { const h = histOf(k, f.id); return h !== null && fii && fii.cotas ? h / fii.cotas : null; }
+  const l = lancOf(k, f.id);
+  if (l && l.real) return l.real.valor / (l.real.cotas || (fii && fii.cotas) || 1);
+  return porCotaPrev(f, k, depth);
+}
+function prevValor(f, k){
+  if (f.tipo === 'fii') { const pc = porCotaPrev(f, k); const fii = fiiOf(f); return pc === null || !fii ? null : round2(pc * fii.cotas); }
+  const l = lancOf(k, f.id);
+  if (l && l.prev !== undefined && l.prev !== null) return l.prev;
+  if (f.prev.modo === 'fixo') return f.prev.valor ?? null;
+  if (f.prev.modo === 'ultimo') return efetivo(f, addMonths(k, -1));
+  if (f.prev.modo === 'anoAnterior') { const k0 = addMonths(k, -12); if (k0 < RC().inicio) return histOf(k0, f.id); const l0 = lancOf(k0, f.id); return l0 && l0.real ? l0.real.valor : null; }
+  return null;
+}
+// Valor que conta no mês: o recebido, senão o previsto.
+function efetivo(f, k){
+  if (k < (f.inicio || RC().inicio)) return histOf(k, f.id);
+  if (!fonteAtiva(f, k)) return null;
+  const l = lancOf(k, f.id);
+  return l && l.real ? l.real.valor : prevValor(f, k);
+}
+function acumuladoAno(f, k){
+  const {y} = parseYM(k);
+  let total = (RC().saldoInicial[String(y)] || {})[f.id] || 0;
+  for (let mk = ymKey(y, 1); mk <= k; mk = addMonths(mk, 1)) {
+    if (mk < RC().inicio) continue;
+    const v = efetivo(f, mk); if (v) total += v;
+  }
+  return total;
+}
+function itensMes(k){
+  const hoje = todayISO();
+  return RC().fontes.filter(f => fonteAtiva(f, k)).map(f => {
+    const l = lancOf(k, f.id) || {};
+    const prevData = prevDate(f, k), pv = prevValor(f, k);
+    const recebido = !!l.real;
+    const status = recebido ? 'recebido' : prevData < hoje ? 'atrasado' : 'previsto';
+    return {f, k, prevData, prevValor:pv, real:l.real || null, status, valor: recebido ? l.real.valor : pv};
+  }).sort((a, b) => GRUPOS.findIndex(g => g.id === a.f.grupo) - GRUPOS.findIndex(g => g.id === b.f.grupo) || (a.prevData < b.prevData ? -1 : a.prevData > b.prevData ? 1 : a.f.nome.localeCompare(b.f.nome)));
+}
+function resumo(itens){
+  const r = {total:0, recebido:0, aReceber:0, atrasadas:0, aDefinir:0};
+  for (const it of itens) {
+    if (it.valor !== null) r.total += it.valor;
+    if (it.real) r.recebido += it.real.valor;
+    else { if (it.prevValor !== null) r.aReceber += it.prevValor; else r.aDefinir++; if (it.status === 'atrasado') r.atrasadas++; }
+  }
+  return r;
+}
+// Lucros acima de R$ 50 mil no mês, da mesma empresa para a mesma pessoa (Lei 15.270/2025)
+function alertasDividendos(itens){
+  const soma = {};
+  for (const it of itens) if (it.f.tipo === 'distribuicao' && it.valor) {
+    const key = it.f.pessoa + '|' + it.f.empresa; soma[key] = (soma[key] || 0) + it.valor;
+  }
+  return soma;
+}
+
+/* ---------- interface ---------- */
+let recView = 'painel', recMes = null, recAno = null;
+
+function statusPill(it){
+  if (it.status === 'recebido') return `<span class="pill ok">Recebido ${fmtDM(it.real.data)}</span>`;
+  if (it.prevValor === null) return `<span class="pill warn">${it.status === 'atrasado' ? 'Atrasado · ' : ''}A definir</span>`;
+  if (it.status === 'atrasado') return `<span class="pill bad">Atrasado</span>`;
+  return `<span class="pill neutral">Previsto ${fmtDM(it.prevData)}</span>`;
+}
+function subLinha(it){
+  const f = it.f;
+  if (f.tipo === 'fii') { const fii = fiiOf(f); const pc = it.real ? it.real.valor / (it.real.cotas || fii.cotas) : porCotaPrev(f, it.k);
+    return `${esc(fii.segmento)} · ${fii.cotas.toLocaleString('pt-BR')} cotas · ${pc === null ? '—' : 'R$ ' + fmtNum(pc, 4)}/cota`; }
+  if (f.grupo === 'empresas') return `${esc(TIPOS[f.tipo])} · ${esc(f.pessoa)} · ${esc(empresaNome(f.empresa))}`;
+  const im = imovelOf(f.imovel);
+  return `${esc(TIPOS[f.tipo])}${f.freq === 'anual' ? ' anual' : ''}${im ? ' · ' + esc(SITUACOES[im.situacao] || im.situacao) : ''}${f.obs ? ' · ' + esc(f.obs) : ''}`;
+}
+function extraLinha(it){
+  if (it.f.tipo !== 'fii') return '';
+  const ant = efetivo(it.f, addMonths(it.k, -1));
+  const evo = it.valor !== null && ant !== null ? round2(it.valor - ant) : null;
+  const cls = evo > 0 ? 'up' : evo < 0 ? 'down' : '';
+  return `<div class="i-extra"><span class="${cls}">Evolução ${evo === null ? '—' : (evo > 0 ? '+' : '') + fmtBRL(evo)}</span><span>No ano ${fmtBRL(acumuladoAno(it.f, it.k))}</span></div>`;
+}
+
+function renderReceitas(view){
+  if (!recMes) recMes = currentYM() < RC().inicio ? RC().inicio : currentYM();
+  if (!recAno) recAno = parseYM(recMes).y;
+  view.innerHTML = `
+    <div class="seg" role="tablist">
+      <button data-v="painel" aria-selected="${recView === 'painel'}">Painel</button>
+      <button data-v="mes" aria-selected="${recView === 'mes'}">Mês</button>
+      <button data-v="ano" aria-selected="${recView === 'ano'}">Ano</button>
+      <button data-v="cad" aria-selected="${recView === 'cad'}">Cadastros</button>
+    </div>
+    <div id="recBody"></div>`;
+  view.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { recView = b.dataset.v; renderReceitas(view); }));
+  const body = view.querySelector('#recBody');
+  ({ano:renderRecAno, cad:renderRecCad, painel:renderRecPainel}[recView] || renderRecMes)(body);
+}
+
+function renderRecMes(body){
+  const k = recMes, itens = itensMes(k), r = resumo(itens), soma = alertasDividendos(itens);
+  const alertas = Object.entries(soma).filter(([, v]) => v >= LIMITE_DIVIDENDOS).map(([key, v]) => {
+    const [pessoa, emp] = key.split('|');
+    return v > LIMITE_DIVIDENDOS
+      ? `<div class="note danger">Lucros de ${esc(empresaNome(emp))} para ${esc(pessoa)} somam ${fmtBRL(v)} no mês: acima de R$ 50 mil há retenção de 10% de IR sobre o total (Lei 15.270/2025). Confirme com o contador.</div>`
+      : `<div class="note warn">Lucros de ${esc(empresaNome(emp))} para ${esc(pessoa)} estão exatamente no limite de R$ 50 mil. Qualquer valor acima gera retenção de 10% de IR sobre o total.</div>`;
+  }).join('');
+  body.innerHTML = `
+    <div class="mnav">
+      <button class="icon-ghost" id="mPrev" ${k <= RC().inicio ? 'disabled' : ''} aria-label="Mês anterior">‹</button>
+      <div class="mtitle">${ymLabel(k)}</div>
+      <button class="icon-ghost" id="mNext" aria-label="Próximo mês">›</button>
+    </div>
+    <section class="card summary">
+      <div class="sum-grid">
+        <div><div class="sum-l">Total do mês</div><div class="sum-v">${fmtBRL(r.total)}</div></div>
+        <div><div class="sum-l">Recebido</div><div class="sum-v ok-t">${fmtBRL(r.recebido)}</div></div>
+        <div><div class="sum-l">A receber</div><div class="sum-v">${fmtBRL(r.aReceber)}</div></div>
+      </div>
+      ${r.total > 0 ? `<div class="bar"><span style="width:${Math.min(100, r.recebido / r.total * 100).toFixed(1)}%"></span></div>` : ''}
+      ${r.atrasadas || r.aDefinir ? `<p class="small muted" style="margin:8px 0 0">${[r.atrasadas ? `${r.atrasadas} atrasada${r.atrasadas > 1 ? 's' : ''}` : '', r.aDefinir ? `${r.aDefinir} com valor a definir` : ''].filter(Boolean).join(' · ')}</p>` : ''}
+    </section>
+    ${alertas}
+    ${GRUPOS.map(g => {
+      const gi = itens.filter(it => it.f.grupo === g.id); if (!gi.length) return '';
+      const gr = resumo(gi);
+      return `<section class="card group">
+        <div class="g-head"><h2>${g.nome}</h2><div class="g-tot">${fmtBRL(gr.total)}<span class="small muted"> · recebido ${fmtBRL(gr.recebido)}</span></div></div>
+        <div class="list">${gi.map(it => `
+          <button class="item" data-id="${esc(it.f.id)}">
+            <div class="i-main"><div class="i-name">${esc(it.f.nome)}</div><div class="i-sub">${subLinha(it)}</div>${extraLinha(it)}</div>
+            <div class="i-right"><div class="i-val ${it.valor === null ? 'muted' : ''}">${fmtBRL(it.valor)}</div>${statusPill(it)}</div>
+          </button>`).join('')}</div>
+      </section>`;
+    }).join('')}
+    ${itens.length ? '' : '<div class="empty">Nenhuma receita prevista neste mês.</div>'}`;
+  body.querySelector('#mPrev').addEventListener('click', () => { recMes = addMonths(recMes, -1); renderRecMes(body); });
+  body.querySelector('#mNext').addEventListener('click', () => { recMes = addMonths(recMes, 1); renderRecMes(body); });
+  body.querySelectorAll('.item').forEach(b => b.addEventListener('click', () => editItem(itens.find(it => it.f.id === b.dataset.id), () => renderRecMes(body))));
+}
+
+function sheet(html){
+  closeModal();
+  const wrap = document.createElement('div');
+  wrap.className = 'backdrop';
+  wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+  document.body.appendChild(wrap); modalEl = wrap;
+  wrap.addEventListener('click', e => { if (e.target === wrap) closeModal(); });
+  return wrap.querySelector('.modal');
+}
+function setLanc(k, id, patch){
+  const R = RC(); R.lanc[k] = R.lanc[k] || {};
+  const cur = Object.assign({}, R.lanc[k][id] || {}, patch);
+  for (const key of Object.keys(cur)) if (cur[key] === undefined) delete cur[key];
+  if (Object.keys(cur).length) R.lanc[k][id] = cur; else delete R.lanc[k][id];
+}
+
+function editItem(it, refresh){
+  const f = it.f, isFii = f.tipo === 'fii', fii = isFii ? fiiOf(f) : null;
+  const pcPrev = isFii ? porCotaPrev(f, it.k) : null;
+  const m = sheet(`
+    <h2>${esc(f.nome)}</h2>
+    <p class="muted small" style="margin-top:-4px">${ymLabel(it.k)} · ${subLinha(it)}</p>
+    <dl class="kv" style="margin:12px 0">
+      <dt>Previsto</dt><dd>${fmtDM(it.prevData)} · ${fmtBRL(it.prevValor)}</dd>
+      ${it.real ? `<dt>Recebido</dt><dd>${fmtDM(it.real.data)} · ${fmtBRL(it.real.valor)}</dd>` : ''}
+      ${it.real && it.prevValor !== null && round2(it.real.valor - it.prevValor) !== 0 ? `<dt>Diferença</dt><dd>${fmtBRL(round2(it.real.valor - it.prevValor))}</dd>` : ''}
+    </dl>
+    ${it.real ? `
+      <form class="stack" id="fReal">
+        <h3 class="sub">Recebimento</h3>
+        <label>Data<input type="date" name="data" value="${it.real.data}" required></label>
+        <label>Valor recebido<input type="text" inputmode="decimal" name="valor" value="${fmtNum(it.real.valor)}" required></label>
+        <div class="error" data-err></div>
+        <div class="row"><button class="btn primary" type="submit">Salvar</button><button class="btn" type="button" id="undo">Desfazer recebimento</button></div>
+      </form>` : `
+      <form class="stack" id="fPrev">
+        <h3 class="sub">Previsão</h3>
+        ${isFii
+          ? `<label>Rendimento por cota (R$)<input type="text" inputmode="decimal" name="v" value="${pcPrev === null ? '' : fmtNum(pcPrev, 4)}" placeholder="ex.: 1,15"></label>
+             <p class="small muted" style="margin:0">${fii.cotas.toLocaleString('pt-BR')} cotas. Os próximos meses repetem este valor até você informar outro.</p>`
+          : `<label>Valor previsto<input type="text" inputmode="decimal" name="v" value="${it.prevValor === null ? '' : fmtNum(it.prevValor)}" placeholder="em branco = a definir"></label>`}
+        <button class="btn" type="submit">Salvar previsão</button>
+      </form>
+      <form class="stack" id="fReal" style="margin-top:16px">
+        <h3 class="sub">Registrar recebimento</h3>
+        <label>Data<input type="date" name="data" value="${todayISO()}" required></label>
+        <label>Valor recebido<input type="text" inputmode="decimal" name="valor" value="${it.prevValor === null ? '' : fmtNum(it.prevValor)}" required></label>
+        <div class="error" data-err></div>
+        <button class="btn primary" type="submit">Confirmar recebimento</button>
+      </form>`}
+    <div class="actions"><button class="btn" type="button" id="close">Fechar</button></div>`);
+  const done = async () => { closeModal(); await save(); refresh(); };
+  m.querySelector('#close').addEventListener('click', closeModal);
+  m.querySelector('#fPrev')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = parseBRL(e.target.v.value);
+    if (Number.isNaN(v)) { toast('Valor inválido.'); return; }
+    if (isFii) setLanc(it.k, f.id, {porCota: v === null ? undefined : v});
+    else setLanc(it.k, f.id, {prev: v === null ? undefined : v});
+    await done(); toast('Previsão salva.');
+  });
+  m.querySelector('#fReal').addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = e.target.querySelector('[data-err]');
+    const v = parseBRL(e.target.valor.value), d = e.target.data.value;
+    if (v === null || Number.isNaN(v)) { err.textContent = 'Informe o valor recebido.'; return; }
+    if (!d) { err.textContent = 'Informe a data.'; return; }
+    const real = {data:d, valor:round2(v)}; if (isFii) real.cotas = fii.cotas;
+    setLanc(it.k, f.id, {real});
+    await done(); toast('Recebimento registrado.');
+  });
+  m.querySelector('#undo')?.addEventListener('click', async () => { setLanc(it.k, f.id, {real:undefined}); await done(); toast('Recebimento desfeito.'); });
+}
+
+function renderRecAno(body){
+  const R = RC(), y = recAno, minY = parseYM(R.inicio).y, hoje = currentYM();
+  const seed = R.saldoInicial[String(y)] || {};
+  const seedG = g => R.fontes.filter(f => f.grupo === g).reduce((s, f) => s + (seed[f.id] || 0), 0);
+  const rows = [];
+  const tot = {empresas:0, imoveis:0, fiis:0};
+  const hasSeed = Object.keys(seed).length > 0;
+  if (hasSeed) { GRUPOS.forEach(g => tot[g.id] += seedG(g.id)); }
+  for (let m = 1; m <= 12; m++) {
+    const k = ymKey(y, m); if (k < R.inicio) continue;
+    const vals = {};
+    for (const g of GRUPOS) vals[g.id] = R.fontes.filter(f => f.grupo === g.id).reduce((s, f) => s + (efetivo(f, k) || 0), 0);
+    GRUPOS.forEach(g => tot[g.id] += vals[g.id]);
+    rows.push({k, m, vals, futuro: k > hoje});
+  }
+  const sum = o => o.empresas + o.imoveis + o.fiis;
+  body.innerHTML = `
+    <div class="mnav">
+      <button class="icon-ghost" id="yPrev" ${y <= minY ? 'disabled' : ''} aria-label="Ano anterior">‹</button>
+      <div class="mtitle">${y}</div>
+      <button class="icon-ghost" id="yNext" aria-label="Próximo ano">›</button>
+    </div>
+    <section class="card" style="padding:12px 8px">
+      <div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th>Mês</th>${GRUPOS.map(g => `<th>${g.nome}</th>`).join('')}<th>Total</th></tr></thead>
+        <tbody>
+          ${hasSeed ? `<tr class="seed"><td>Jan–${MESES_C[parseYM(R.inicio).m - 2] || 'nov'}<br><span class="small">planilha</span></td>${GRUPOS.map(g => `<td>${seedG(g.id) ? fmtNum(seedG(g.id), 0) : '—'}</td>`).join('')}<td>${fmtNum(GRUPOS.reduce((s, g) => s + seedG(g.id), 0), 0)}</td></tr>` : ''}
+          ${rows.map(r => `<tr class="${r.futuro ? 'fut' : ''}"><td>${MESES_C[r.m - 1]}</td>${GRUPOS.map(g => `<td>${fmtNum(r.vals[g.id], 0)}</td>`).join('')}<td><b>${fmtNum(sum(r.vals), 0)}</b></td></tr>`).join('')}
+        </tbody>
+        <tfoot><tr><td>Total</td>${GRUPOS.map(g => `<td>${fmtNum(tot[g.id], 0)}</td>`).join('')}<td>${fmtNum(sum(tot), 0)}</td></tr></tfoot>
+      </table></div>
+      <p class="small muted" style="margin:10px 6px 0">Valores em reais, sem centavos. Meses futuros (em cinza) somam as previsões; meses passados somam o recebido ou, se ainda não recebido, o previsto.${hasSeed ? ' Antes de dezembro de 2026, só os FIIs têm o acumulado da planilha.' : ''}</p>
+    </section>`;
+  body.querySelector('#yPrev').addEventListener('click', () => { recAno--; renderRecAno(body); });
+  body.querySelector('#yNext').addEventListener('click', () => { recAno++; renderRecAno(body); });
+}
+
+/* ---------- cadastros ---------- */
+function regraTexto(f){
+  const d = f.dia.tipo === 'util' ? `${f.dia.n}º dia útil` : `dia ${f.dia.n}`;
+  return f.freq === 'anual' ? `anual, ${d} de ${MESES[f.mes - 1]}` : `mensal, ${d}`;
+}
+function fonteVigente(pred){ const k = currentYM(); return RC().fontes.filter(f => pred(f) && !(f.fim && f.fim < (k < RC().inicio ? RC().inicio : k))); }
+
+function renderRecCad(body){
+  const R = RC();
+  const empFontes = R.fontes.filter(f => f.grupo === 'empresas');
+  body.innerHTML = `
+    <section class="card">
+      <div class="g-head"><h2>Empresas</h2><button class="btn small-btn" id="addEmp">+ Receita</button></div>
+      <div class="list">${empFontes.map(f => `
+        <button class="item" data-f="${esc(f.id)}">
+          <div class="i-main"><div class="i-name">${esc(f.nome)}${f.fim ? ' <span class="pill neutral">encerrada</span>' : ''}</div>
+            <div class="i-sub">${esc(f.pessoa)} · ${esc(empresaNome(f.empresa))} · ${regraTexto(f)}</div></div>
+          <div class="i-right"><div class="i-val">${f.prev.modo === 'fixo' ? fmtBRL(f.prev.valor) : '<span class="muted">a definir</span>'}</div></div>
+        </button>`).join('')}</div>
+    </section>
+    <section class="card">
+      <div class="g-head"><h2>Imóveis</h2><button class="btn small-btn" id="addImv">+ Imóvel</button></div>
+      <div class="list">${R.imoveis.map(im => {
+        const fs = fonteVigente(f => f.imovel === im.id);
+        return `<button class="item" data-i="${esc(im.id)}">
+          <div class="i-main"><div class="i-name">${esc(im.nome)}</div>
+            <div class="i-sub">${fs.length ? fs.map(f => `${esc(TIPOS[f.tipo])} ${regraTexto(f)}`).join('; ') : 'Sem receita prevista'}</div></div>
+          <div class="i-right"><span class="pill ${im.situacao === 'vago' ? 'warn' : 'ok'}">${esc(SITUACOES[im.situacao] || im.situacao)}</span>
+            <div class="i-val small">${fs.length ? fs.map(f => f.prev.modo === 'fixo' ? fmtBRL(f.prev.valor) : 'variável').join(' · ') : ''}</div></div>
+        </button>`; }).join('')}</div>
+    </section>
+    <section class="card">
+      <div class="g-head"><h2>FIIs</h2><button class="btn small-btn" id="addFii">+ FII</button></div>
+      ${R.fiis[0] ? `<p class="small muted" style="margin:0 0 6px">Titular: ${esc(R.fiis[0].titular || '')} · Corretora: ${esc(R.fiis[0].corretora || '')}</p>` : ''}
+      <div class="list">${R.fiis.filter(x => !x.encerrado).map(x => `
+        <button class="item" data-x="${esc(x.id)}">
+          <div class="i-main"><div class="i-name">${esc(x.ticker)}</div><div class="i-sub">${esc(x.segmento)} · pagamento dia ${x.dia}</div></div>
+          <div class="i-right"><div class="i-val">${x.cotas.toLocaleString('pt-BR')} cotas</div></div>
+        </button>`).join('')}</div>
+    </section>`;
+  const again = () => renderRecCad(body);
+  body.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => editFonteEmpresa(R.fontes.find(f => f.id === b.dataset.f), again)));
+  body.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => editImovel(R.imoveis.find(i => i.id === b.dataset.i), again)));
+  body.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', () => editFii(R.fiis.find(x => x.id === b.dataset.x), again)));
+  body.querySelector('#addEmp').addEventListener('click', () => editFonteEmpresa(null, again));
+  body.querySelector('#addImv').addEventListener('click', () => editImovel(null, again));
+  body.querySelector('#addFii').addEventListener('click', () => editFii(null, again));
+}
+const uid = p => p + '-' + Math.random().toString(36).slice(2, 8);
+const mesVigente = () => { const k = currentYM(); return k < RC().inicio ? RC().inicio : k; };
+
+async function editFonteEmpresa(f, refresh){
+  const R = RC(), novo = !f;
+  const r = await modal({ title: novo ? 'Nova receita de empresa' : f.nome, confirm:'Salvar',
+    html: novo ? '' : '<p class="muted small">Alterações valem a partir deste mês; os meses já lançados não mudam.</p>',
+    fields:[
+      {name:'nome', label:'Nome', value: f ? f.nome : ''},
+      {name:'tipo', label:'Tipo', type:'select', value: f ? f.tipo : 'prolabore', options:[['prolabore','Pró-labore'],['distribuicao','Distribuição de lucros'],['bonificacao','Bonificação']]},
+      {name:'pessoa', label:'Quem recebe', type:'select', value: f ? f.pessoa : pessoasRec()[0], options:pessoasRec().map(p => [p, p])},
+      {name:'empresa', label:'Empresa pagadora', type:'select', value: f ? f.empresa : 'tf', options:R.empresas.map(e => [e.id, e.nome])},
+      {name:'regra', label:'Data prevista', type:'select', value: f ? (f.dia.tipo === 'util' ? 'u' + f.dia.n : 'd' + f.dia.n) : 'u5',
+        options:[['u5','5º dia útil'], ...Array.from({length:28}, (_, i) => ['d' + (i + 1), 'Dia ' + (i + 1)])]},
+      {name:'valor', label:'Valor previsto padrão (em branco = a definir a cada mês)', value: f && f.prev.modo === 'fixo' ? fmtNum(f.prev.valor) : '', required:false, inputmode:'decimal'},
+      ...(novo ? [] : [{name:'ativa', label:'Situação', type:'select', value: f.fim ? 'nao' : 'sim', options:[['sim','Ativa'],['nao','Encerrada a partir do próximo mês']]}])
+    ],
+    validate: v => Number.isNaN(parseBRL(v.valor)) ? 'Valor inválido.' : (v.nome.trim() ? '' : 'Informe o nome.') });
+  if (!r) return;
+  const valor = parseBRL(r.valor);
+  const dados = {nome:r.nome.trim(), tipo:r.tipo, pessoa:r.pessoa, empresa:r.empresa,
+    dia: r.regra[0] === 'u' ? {tipo:'util', n:Number(r.regra.slice(1))} : {tipo:'dia', n:Number(r.regra.slice(1))},
+    prev: valor === null ? {modo:'manual'} : {modo:'fixo', valor:round2(valor)}};
+  if (novo) R.fontes.push(Object.assign({id:uid('emp'), grupo:'empresas', freq:'mensal', inicio:mesVigente()}, dados));
+  else {
+    congelarPrevisoes(f);
+    Object.assign(f, dados);
+    if (r.ativa === 'nao') f.fim = f.fim || mesVigente(); else delete f.fim;
+  }
+  await save(); refresh(); toast('Salvo.');
+}
+
+// Antes de mudar valor/regra de uma fonte, grava a previsão dos meses passados para que não mudem.
+function congelarPrevisoes(f){
+  const ate = addMonths(mesVigente(), -1);
+  for (let k = RC().inicio; k <= ate; k = addMonths(k, 1)) {
+    if (!fonteAtiva(f, k)) continue;
+    const l = lancOf(k, f.id) || {};
+    if (f.tipo === 'fii') { if (l.porCota === undefined) setLanc(k, f.id, {porCota: porCotaPrev(f, k)}); }
+    else if (l.prev === undefined) { const pv = prevValor(f, k); if (pv !== null) setLanc(k, f.id, {prev: pv}); }
+  }
+}
+
+async function editImovel(im, refresh){
+  const R = RC(), novo = !im;
+  const fonte = im ? fonteVigente(f => f.imovel === im.id && f.tipo === 'aluguel')[0] : null;
+  const r = await modal({ title: novo ? 'Novo imóvel' : im.nome, confirm:'Salvar',
+    html:'<p class="muted small">Para imóvel vago, deixe o aluguel em branco. Ao marcar como vago, as previsões param a partir do próximo mês.</p>',
+    fields:[
+      {name:'nome', label:'Nome', value: im ? im.nome : ''},
+      {name:'situacao', label:'Situação', type:'select', value: im ? im.situacao : 'alugado', options:Object.entries(SITUACOES)},
+      ...(im && im.id === 'flat' ? [] : [
+        {name:'valor', label:'Aluguel líquido', value: fonte && fonte.prev.modo === 'fixo' ? fmtNum(fonte.prev.valor) : '', required:false, inputmode:'decimal'},
+        {name:'dia', label:'Dia do pagamento', type:'select', value: fonte ? String(fonte.dia.n) : '10', options:Array.from({length:28}, (_, i) => [String(i + 1), 'Dia ' + (i + 1)])},
+        {name:'freq', label:'Frequência', type:'select', value: fonte ? (fonte.freq === 'anual' ? 'a' + fonte.mes : 'mensal') : 'mensal',
+          options:[['mensal','Mensal'], ...MESES.map((m, i) => ['a' + (i + 1), 'Anual, em ' + m])]}])
+    ],
+    validate: v => v.valor !== undefined && Number.isNaN(parseBRL(v.valor)) ? 'Valor inválido.' : (v.nome.trim() ? '' : 'Informe o nome.') });
+  if (!r) return;
+  let alvo = im;
+  if (novo) { alvo = {id:uid('imv'), nome:r.nome.trim(), situacao:r.situacao}; R.imoveis.push(alvo); }
+  else { alvo.nome = r.nome.trim(); alvo.situacao = r.situacao; }
+  if (r.valor !== undefined) {
+    const valor = parseBRL(r.valor);
+    const freq = r.freq === 'mensal' ? {freq:'mensal'} : {freq:'anual', mes:Number(r.freq.slice(1))};
+    if (r.situacao === 'vago' || valor === null) {
+      if (fonte) { fonte.fim = fonte.fim || mesVigente(); }
+    } else if (fonte) {
+      congelarPrevisoes(fonte);
+      Object.assign(fonte, freq, {nome:'Aluguel ' + alvo.nome, dia:{tipo:'dia', n:Number(r.dia)}, prev:{modo:'fixo', valor:round2(valor)}});
+      if (fonte.freq === 'mensal') delete fonte.mes;
+    } else {
+      R.fontes.push(Object.assign({id:uid('al'), grupo:'imoveis', nome:'Aluguel ' + alvo.nome, tipo:'aluguel', pessoa:'Casal', imovel:alvo.id,
+        dia:{tipo:'dia', n:Number(r.dia)}, prev:{modo:'fixo', valor:round2(valor)}, inicio:mesVigente()}, freq));
+    }
+  }
+  await save(); refresh(); toast('Salvo.');
+}
+
+async function editFii(x, refresh){
+  const R = RC(), novo = !x;
+  const segs = [...new Set(R.fiis.map(f => f.segmento).concat(['Fundos de papel','Shopping','Industrial e logístico','Lajes corporativas','Varejo','Imóveis rurais','Híbrido','Fundo de fundos']))];
+  const r = await modal({ title: novo ? 'Novo FII' : x.ticker, confirm:'Salvar',
+    fields:[
+      ...(novo ? [{name:'ticker', label:'Ticker (ex.: XPML11)'}] : []),
+      {name:'segmento', label:'Segmento', type:'select', value: x ? x.segmento : segs[0], options:segs.map(s => [s, s])},
+      {name:'cotas', label:'Quantidade de cotas', value: x ? String(x.cotas) : '', inputmode:'numeric'},
+      {name:'dia', label:'Dia do pagamento', type:'select', value: x ? String(x.dia) : '14', options:Array.from({length:28}, (_, i) => [String(i + 1), 'Dia ' + (i + 1)])},
+      ...(novo ? [] : [{name:'ativo', label:'Situação', type:'select', value:'sim', options:[['sim','Na carteira'],['nao','Vendido (encerrar a partir do próximo mês)']]}])
+    ],
+    validate: v => { const c = Number(String(v.cotas).replace(/\./g, '')); if (!Number.isInteger(c) || c < 0) return 'Quantidade de cotas inválida.';
+      if (novo && !/^[A-Za-z]{4}\d{2}$/.test(v.ticker.trim())) return 'Ticker inválido.';
+      if (novo && R.fiis.some(f => f.id === v.ticker.trim().toUpperCase())) return 'Esse FII já está cadastrado.'; return ''; } });
+  if (!r) return;
+  const cotas = Number(String(r.cotas).replace(/\./g, ''));
+  if (novo) {
+    const t = r.ticker.trim().toUpperCase();
+    const ref = R.fiis[0] || {};
+    R.fiis.push({id:t, ticker:t, segmento:r.segmento, cotas, dia:Number(r.dia), corretora:ref.corretora || '', titular:ref.titular || ''});
+    R.fontes.push({id:'fii-' + t, grupo:'fiis', nome:t, tipo:'fii', pessoa:ref.titular || '', fii:t, freq:'mensal', dia:{tipo:'dia', n:Number(r.dia)}, prev:{modo:'porCota'}, inicio:mesVigente()});
+  } else {
+    const f = R.fontes.find(fo => fo.fii === x.id);
+    if (f) congelarPrevisoes(f);
+    // meses passados já recebidos guardam a quantidade de cotas da época
+    x.segmento = r.segmento; x.cotas = cotas; x.dia = Number(r.dia);
+    if (f) { f.dia = {tipo:'dia', n:x.dia}; if (r.ativo === 'nao') { f.fim = mesVigente(); x.encerrado = true; } }
+  }
+  await save(); refresh(); toast('Salvo.');
+}
+
+/* ---------- cartão da tela inicial ---------- */
+function cardReceitasInicio(){
+  const k = mesVigente(), itens = itensMes(k), r = resumo(itens);
+  const prox = itens.filter(it => !it.real).sort((a, b) => a.prevData < b.prevData ? -1 : 1).slice(0, 4);
+  return `<section class="card">
+    <div class="g-head"><h2>Receitas de ${MESES[parseYM(k).m - 1]}</h2><button class="link" id="goRec">Ver tudo</button></div>
+    <div class="sum-grid" style="margin-top:6px">
+      <div><div class="sum-l">Total</div><div class="sum-v">${fmtBRL(r.total)}</div></div>
+      <div><div class="sum-l">Recebido</div><div class="sum-v ok-t">${fmtBRL(r.recebido)}</div></div>
+      <div><div class="sum-l">A receber</div><div class="sum-v">${fmtBRL(r.aReceber)}</div></div>
+    </div>
+    ${r.total > 0 ? `<div class="bar"><span style="width:${Math.min(100, r.recebido / r.total * 100).toFixed(1)}%"></span></div>` : ''}
+    ${prox.length ? `<p class="small muted" style="margin:12px 0 4px">Próximas</p><div class="mini">${prox.map(it => `<div><span>${fmtDM(it.prevData)} · ${esc(it.f.nome)}</span><span class="${it.status === 'atrasado' ? 'bad-t' : ''}">${fmtBRL(it.prevValor)}</span></div>`).join('')}</div>` : ''}
+  </section>`;
+}
+
+/* =====================================================================
+   LEITORES DE PDF — faturas (Itaú, Amex/Bradesco) e demonstrativo do
+   financiamento (DDC Itaú). Recebem as páginas já extraídas pelo pdf.js:
+   [{w, items:[{s, x, y, w}]}]
+   ===================================================================== */
+const PDFP = (() => {
+  const num = s => Number(String(s).replace(/\./g, '').replace(',', '.'));
+  const MONEY = '-?\\d{1,3}(?:\\.\\d{3})*,\\d{2}';
+
+  function toLines(items, split){
+    const cols = split ? [items.filter(i => i.x < split), items.filter(i => i.x >= split)] : [items];
+    const out = [];
+    for (const col of cols) {
+      const s = [...col].sort((a, b) => b.y - a.y || a.x - b.x), lines = [];
+      for (const it of s) { const l = lines.find(l => Math.abs(l.y - it.y) < 2.5); if (l) l.items.push(it); else lines.push({y:it.y, items:[it]}); }
+      lines.sort((a, b) => b.y - a.y);
+      for (const l of lines) out.push(l.items.sort((a, b) => a.x - b.x).map(i => i.s.trim()).join(' ').replace(/\s+/g, ' ').trim());
+    }
+    return out;
+  }
+  const allText = pages => pages.map(p => toLines(p.items, 0).join('\n')).join('\n');
+  const isoBR = s => { const [d, m, y] = s.split('/'); return `${y}-${m}-${d}`; };
+  function yearFor(ddmm, fech){
+    const [d, m] = ddmm.split('/').map(Number), fy = Number(fech.slice(0, 4)), fm = Number(fech.slice(5, 7));
+    const y = m > fm ? fy - 1 : fy;
+    return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
+  function parcelaDe(desc){
+    const m = desc.match(/(\d{1,3})\/(\d{2,3})(?!.*\d{1,3}\/\d{2,3})/);
+    if (!m) return null;
+    const k = Number(m[1]), n = Number(m[2]);
+    return (k >= 1 && n >= 2 && k <= n && n <= 48) ? [k, n] : null;
+  }
+  // nome do portador como aparece na fatura; o app troca pelo apelido cadastrado
+  const pessoaDe = nome => nome.trim().toUpperCase();
+  const limpaDesc = d => d.replace(/\s+/g, ' ').trim();
+
+  /* ---------- Itaú (Personalité / The Essential) ---------- */
+  function itau(pages){
+    const txt = allText(pages);
+    if (!/Itaú|ITAU UNIBANCO/i.test(txt) || !/Resumo da fatura em R\$/.test(txt)) return null;
+    const g = re => { const m = txt.match(re); return m ? m[1] : null; };
+    const fatura = {
+      banco:'itau',
+      final: g(/Cartão \d{4}\.X{4}\.X{4}\.(\d{4})/),
+      venc: g(/Vencimento: (\d{2}\/\d{2}\/\d{4})/), fech: g(/Emissão: (\d{2}\/\d{2}\/\d{4})/),
+      proxFech: g(/Previsão próx\. Fechamento: (\d{2}\/\d{2}\/\d{4})/),
+      total: g(new RegExp('Total desta fatura (' + MONEY + ')')),
+      futuras: g(new RegExp('Total para próximas faturas (' + MONEY + ')')),
+      itens: []
+    };
+    if (!fatura.venc || !fatura.total) return null;
+    fatura.venc = isoBR(fatura.venc); fatura.fech = isoBR(fatura.fech || fatura.venc); if (fatura.proxFech) fatura.proxFech = isoBR(fatura.proxFech);
+    fatura.total = num(fatura.total); fatura.futuras = fatura.futuras ? num(fatura.futuras) : 0;
+    let sec = null, pessoa = '', last = null, lancAtuais = null;
+    const txRe = new RegExp('^(\\d{2}/\\d{2}) (.+?) (' + MONEY + ')$');
+    for (const page of pages) {
+      for (const raw of toLines(page.items, page.w * 0.568)) {
+        const l = raw.replace(/^[PLS=] (?=[A-Z])/, '');
+        if (/^Pagamentos efetuados/.test(l)) { sec = 'pag'; continue; }
+        if (/^Lançamentos: compras e saques|^Lançamentos internacionais/.test(l)) { sec = 'lanc'; continue; }
+        if (/^Compras parceladas - próximas faturas/.test(l)) { sec = 'fim'; continue; }
+        if (/^Limites de crédito/.test(l)) { sec = null; continue; }
+        let m;
+        if ((m = l.match(new RegExp('^Total dos lançamentos atuais (' + MONEY + ')')))) { lancAtuais = num(m[1]); continue; }
+        if (sec !== 'lanc') continue;
+        if ((m = l.match(new RegExp('^Repasse de IOF em R\\$ (' + MONEY + ')')))) {
+          fatura.itens.push({d:fatura.fech, desc:'IOF compras internacionais', valor:num(m[1]), catBanco:'tarifas', pessoa}); last = null; continue; }
+        if (/^DATA |^Lançamentos no cartão|^Total |^Dólar de Conversão|^continua/.test(l)) { last = null; continue; }
+        if ((m = l.match(txRe))) {
+          const desc = limpaDesc(m[2]);
+          last = {d:yearFor(m[1], fatura.fech), desc, valor:num(m[3]), parc:parcelaDe(desc), pessoa};
+          fatura.itens.push(last); continue;
+        }
+        if (/^[A-ZÀ-Ú][A-ZÀ-Ú .']+$/.test(l) && l.split(' ').length >= 2 && !last?.awaitCat) {
+          if (!last || last.catBanco !== undefined) { pessoa = pessoaDe(l); last = null; continue; }
+        }
+        if (last && last.catBanco === undefined && /^[A-Za-zÀ-ú]/.test(l)) {
+          const [cat, ...cid] = l.split(' ');
+          last.catBanco = cat.toLowerCase(); last.cidade = cid.join(' ');
+          continue;
+        }
+      }
+    }
+    fatura.itens.forEach(i => { if (i.catBanco === undefined) i.catBanco = ''; });
+    fatura.soma = Math.round(fatura.itens.reduce((s, i) => s + i.valor, 0) * 100) / 100;
+    fatura.confere = Math.abs(fatura.soma - (lancAtuais ?? fatura.total)) < 0.02;
+    return fatura;
+  }
+
+  /* ---------- American Express (Bradesco) ---------- */
+  function amex(pages){
+    const txt = allText(pages);
+    if (!/Bradesco/i.test(txt) || !/Histórico de Lançamentos/.test(txt)) return null;
+    const g = re => { const m = txt.match(re); return m ? m[1] : null; };
+    const datas = txt.match(/\b(20\d{6})(20\d{6})0000\b/);
+    const fatura = {
+      banco:'amex',
+      final: g(/Número do Cartão \d{4} X+ (\d{4,5})/),
+      venc: datas ? `${datas[2].slice(0, 4)}-${datas[2].slice(4, 6)}-${datas[2].slice(6, 8)}` : null,
+      fech: datas ? `${datas[1].slice(0, 4)}-${datas[1].slice(4, 6)}-${datas[1].slice(6, 8)}` : null,
+      proxFech: g(/Previsão de fechamento da próxima fatura: (\d{2}\/\d{2}\/\d{4})/),
+      total: g(new RegExp('Total da fatura em real (' + MONEY + ')')),
+      futuras: g(new RegExp('Total para as próximas faturas R\\$ (' + MONEY + ')')),
+      itens: []
+    };
+    if (!fatura.venc || !fatura.total) return null;
+    if (fatura.proxFech) fatura.proxFech = isoBR(fatura.proxFech);
+    fatura.total = num(fatura.total); fatura.futuras = fatura.futuras ? num(fatura.futuras) : 0;
+    let pessoa = '', dentro = false;
+    const txRe = new RegExp('^(\\d{2}/\\d{2}) (.+?) (' + MONEY + ')( -)?$');
+    for (const page of pages) {
+      for (const l of toLines(page.items, page.w * 0.597)) {
+        let m;
+        if (/^Data Histórico de Lançamentos/.test(l)) { dentro = true; continue; }
+        if (/^Total da fatura em real/.test(l)) { dentro = false; continue; }
+        if (!dentro) continue;
+        if ((m = l.match(/^(.+?) Cartão \d{4} X+ (\d{4,5})$/))) { pessoa = pessoaDe(m[1]); continue; }
+        if ((m = l.match(txRe))) {
+          if (m[4] || /PAGTO|PAGAMENTO/.test(m[2])) continue;
+          const desc = limpaDesc(m[2].replace(/ (EUR|USD|GBP) [\d.,]+ .*$/, ''));
+          const iof = /EXTERIOR-IOF/.test(desc);
+          fatura.itens.push({d:yearFor(m[1], fatura.fech), desc: iof ? 'IOF compras internacionais' : desc, valor:num(m[3]),
+            parc: iof ? null : parcelaDe(desc), pessoa, catBanco: iof ? 'tarifas' : ''});
+        }
+      }
+    }
+    fatura.soma = Math.round(fatura.itens.reduce((s, i) => s + i.valor, 0) * 100) / 100;
+    fatura.confere = Math.abs(fatura.soma - fatura.total) < 0.02;
+    return fatura;
+  }
+
+  /* ---------- Demonstrativo do financiamento imobiliário (Itaú DDC) ---------- */
+  function ddc(pages){
+    const txt = allText(pages);
+    if (!/Demonstrativo Descritivo de Crédito/.test(txt)) return null;
+    const g = re => { const m = txt.match(re); return m ? m[1] : null; };
+    const r = {contrato: g(/Número do contrato (\d+)/), sistema: g(/Sistema de amortização (\w+)/),
+      taxaAnoEf: g(/Taxa efetiva \(anual\) ([\d,]+)%/), taxaMes: g(/Taxa de Juros \(mensal\) ([\d,]+)%/),
+      prazo: g(/Prazo total operação (\d+)/), parcelas: [], operacoes: []};
+    r.taxaAnoEf = r.taxaAnoEf ? num(r.taxaAnoEf) : null; r.taxaMes = r.taxaMes ? num(r.taxaMes) : null; r.prazo = r.prazo ? Number(r.prazo) : null;
+    const M = '(-?[\\d.]+,\\d{2,6})';
+    const re = new RegExp(`^(\\d{1,3}) (\\d{2}/\\d{2}/\\d{4}) ${M} ${M} ${M} ${M} ${M} ${M} ${M} ${M} ${M} ${M} ${M} ${M} ${M} (\\w+) ${M} ${M}$`);
+    for (const page of pages) for (const l of toLines(page.items, 0)) {
+      let m;
+      if ((m = l.match(re))) {
+        r.parcelas.push({n:Number(m[1]), venc:isoBR(m[2]), amort:num(m[3]), juros:num(m[4]), mip:num(m[6]), dfi:num(m[7]), tca:num(m[9]),
+          situacao:m[16], total:num(m[17]), saldo:num(m[18])});
+      } else if ((m = l.match(/^Operação: (.+?) Data: (\d{2}\/\d{2}\/\d{4}).*Valor da Operação: ([\d.]+,\d{2})/))) {
+        r.operacoes.push({tipo:m[1], data:isoBR(m[2]), valor:num(m[3])});
+      }
+    }
+    return r.parcelas.length ? r : null;
+  }
+
+  function fatura(pages){ return itau(pages) || amex(pages); }
+  return {toLines, fatura, itau, amex, ddc, parcelaDe};
+})();
+
+
+/* =====================================================================
+   DESPESAS — fixas por grupo, avulsas, cartões (faturas em PDF) e
+   financiamentos. Dados em S.data.modules.despesas.
+   ===================================================================== */
+const GRUPOS_D = [
+  {id:'casa', nome:'Casa'}, {id:'funcionaria', nome:'Funcionária'}, {id:'filhas', nome:'Filhas e educação'},
+  {id:'saude', nome:'Saúde e lazer'}, {id:'veiculos', nome:'Veículos'}, {id:'imoveis', nome:'Imóveis de renda'},
+  {id:'cartoes', nome:'Cartões'}, {id:'ocasionais', nome:'Ocasionais'}
+];
+const CATS_CARTAO = [['mercado','Mercado'],['restaurantes','Restaurantes'],['vestuario','Vestuário'],['casa','Casa'],['saude','Saúde e farmácia'],
+  ['cuidados','Cuidados pessoais'],['transporte','Transporte'],['viagens','Viagens'],['lazer','Lazer'],['educacao','Educação'],['eletronicos','Eletrônicos'],
+  ['assinaturas','Assinaturas e serviços'],['presentes','Presentes'],['compras','Compras diversas'],['tarifas','Tarifas e IOF'],['outros','Outros']];
+const CAT_NOME = Object.fromEntries(CATS_CARTAO);
+const CAT_BANCO = {supermercado:'mercado', restaurante:'restaurantes', 'vestuário':'vestuario', vestuario:'vestuario', casa:'casa', 'saúde':'saude', saude:'saude',
+  health:'saude', transporte:'transporte', viagem:'viagens', lazer:'lazer', 'educação':'educacao', educacao:'educacao', eletronicos:'eletronicos',
+  eletronics:'eletronicos', 'serviços':'assinaturas', servicos:'assinaturas', retail:'compras', tarifas:'tarifas', outros:'outros'};
+const REGRAS_PADRAO = [['LEROY MERLIN','casa'],['PERFUMARIA','cuidados'],['DROGARIA','saude'],
+  ['DROGASIL','saude'],['UBER','transporte'],['TAGITAU','transporte'],['POSTO ','transporte'],['AIRBNB','viagens'],['LATAM','viagens'],['TAM LINHAS','viagens'],
+  ['GOL LINHAS','viagens'],['BRITISH AIRWAYS','viagens'],['BOOKING','viagens'],['MCDONALDS','restaurantes'],['IFOOD','restaurantes'],
+  ['PIZZARIA','restaurantes'],['HAMBURG','restaurantes'],['PANIFICADORA','mercado'],['GOOGLE ONE','assinaturas'],
+  ['CLARO TV','assinaturas'],['ANTHROPIC','assinaturas'],['NETFLIX','assinaturas'],['SPOTIFY','assinaturas'],['EVENTIM','lazer'],
+  ['MERCADOLIVRE','compras'],['MERCADO*MERCAD','compras'],['SHOPEE','compras'],['AMAZON','compras']];
+const CATS_AVULSA = [['manutencao','Móveis, equipamentos e manutenção da casa'],['medicamentos','Medicamentos'],['amortizacao','Amortização do financiamento'],
+  ['ferias','Férias e 13º'],['impostos','Impostos e taxas'],['outros','Outros']];
+const pessoaAbate = () => ((RD().pessoas || []).find(p => p.abate) || {}).nome || null;
+function apelido(raw){
+  const r = (raw || '').toUpperCase();
+  for (const p of (RD().pessoas || [])) if (p.match && r.includes(p.match.toUpperCase())) return p.nome;
+  return raw ? raw.split(' ')[0][0] + raw.split(' ')[0].slice(1).toLowerCase() : (RD().titular || '');
+}
+const pessoasRec = () => { const s = new Set((RC().pessoas || []).concat(RC().fontes.map(f => f.pessoa)).filter(p => p && p !== 'Casal')); return s.size ? [...s] : ['Titular']; };
+
+function emptyDespesas(){ return {v:1, inicio:'2026-12', fontes:[], lanc:{}, avulsas:[], cartoes:[], faturas:{}, regras:[], financiamentos:{}}; }
+const RD = () => S.data.modules.despesas;
+const monthsBetween = (a, b) => { const A = parseYM(a), B = parseYM(b); return (B.y - A.y) * 12 + (B.m - A.m); };
+const lancD = (k, id) => (RD().lanc[k] || {})[id] || null;
+function setLancD(k, id, patch){
+  const R = RD(); R.lanc[k] = R.lanc[k] || {};
+  const cur = Object.assign({}, R.lanc[k][id] || {}, patch);
+  for (const key of Object.keys(cur)) if (cur[key] === undefined) delete cur[key];
+  if (Object.keys(cur).length) R.lanc[k][id] = cur; else delete R.lanc[k][id];
+}
+
+/* ---------- categorias dos cartões ---------- */
+function categoriaDe(it){
+  if (it.catManual) return it.catManual;
+  const d = (it.desc || '').toUpperCase();
+  const regras = [...(RD().regras || [])].sort((a, b) => b.txt.length - a.txt.length);
+  for (const r of regras) if (d.includes(r.txt.toUpperCase())) return r.cat;
+  const banco = CAT_BANCO[(it.catBanco || '').toLowerCase()];
+  if (banco && !['outros', 'compras'].includes(banco)) return banco;
+  for (const [txt, cat] of REGRAS_PADRAO) if (d.includes(txt)) return cat;
+  return banco || 'outros';
+}
+
+/* ---------- cartões ---------- */
+const cartaoOf = id => RD().cartoes.find(c => c.id === id) || null;
+const faturasDo = id => RD().faturas[id] || {};
+function ultimaFaturaAntes(id, k){
+  const ks = Object.keys(faturasDo(id)).filter(v => v < k).sort();
+  return ks.length ? faturasDo(id)[ks.at(-1)] : null;
+}
+function parcelasProjetadas(id, k){
+  const fat = ultimaFaturaAntes(id, k); if (!fat) return {tot:0, itens:[]};
+  const diff = monthsBetween(fat.venc.slice(0, 7), k), itens = [];
+  for (const it of fat.itens) if (it.parc && it.parc[1] - it.parc[0] >= diff) itens.push(Object.assign({}, it, {parc:[it.parc[0] + diff, it.parc[1]], projetada:true}));
+  return {tot: round2(itens.reduce((s, i) => s + i.valor, 0)), itens};
+}
+function novosMedia(id){
+  const fats = Object.keys(faturasDo(id)).sort().slice(-3).map(k => faturasDo(id)[k]);
+  const est = cartaoOf(id)?.estimativa || 0;
+  const vals = fats.map(f => f.itens.filter(i => !i.parc || i.parc[0] === 1).reduce((a, i) => a + i.valor, 0));
+  while (vals.length < 3 && est > 0) vals.push(est);   // com pouco histórico, completa com a estimativa do cadastro
+  return vals.length ? round2(vals.reduce((s, v) => s + v, 0) / vals.length) : 0;
+}
+function cartaoMes(id, k){
+  const c = cartaoOf(id), fat = faturasDo(id)[k];
+  const {y, m} = parseYM(k);
+  if (fat) return {fechada:true, valor:fat.total, venc:fat.venc, fat};
+  const pp = parcelasProjetadas(id, k), l = lancD(k, 'cartao-' + id);
+  const valor = l && l.prev !== undefined && l.prev !== null ? l.prev : round2(pp.tot + novosMedia(id));
+  return {fechada:false, valor, venc:dayOrNextBusiness(y, m, c.diaVenc), parcelas:pp.tot, itensParc:pp.itens, novos:round2(valor - pp.tot), manual: !!(l && l.prev != null)};
+}
+function itensCartoesMes(k){
+  const out = [];
+  for (const c of RD().cartoes) {
+    const fat = faturasDo(c.id)[k];
+    if (fat) fat.itens.forEach((it, idx) => out.push(Object.assign({}, it, {cartao:c.id, idx, cat:categoriaDe(it)})));
+  }
+  return out;
+}
+
+/* ---------- ajuda de custo com abatimento ---------- */
+function gastosPessoaEntre(pessoa, d0, d1){
+  const compras = [];
+  for (const c of RD().cartoes) for (const fat of Object.values(faturasDo(c.id)))
+    if (fat.fech > d0 && fat.fech <= d1) fat.itens.forEach(it => { if (it.pessoa === pessoa) compras.push(Object.assign({cartao:c.id}, it)); });
+  return compras;
+}
+function ajudaCalc(f, k, depth = 0){
+  const d = prevDateD(f, k), d0 = prevDateD(f, addMonths(k, -1));
+  const compras = pessoaAbate() ? gastosPessoaEntre(pessoaAbate(), d0, d) : [];
+  const gastos = round2(compras.reduce((s, i) => s + i.valor, 0));
+  const carry = (k > (f.inicio || RD().inicio) && depth < 24) ? ajudaCalc(f, addMonths(k, -1), depth + 1).excedente : 0;
+  const total = gastos + carry;
+  return {base:f.valor, gastos, carry, compras, valor: round2(Math.max(0, f.valor - total)), excedente: round2(Math.max(0, total - f.valor))};
+}
+
+/* ---------- financiamentos ---------- */
+const finCasa = () => RD().financiamentos.casa || null;
+function parcelaFin(fid, k){ const F = RD().financiamentos[fid]; return F ? F.parcelas.find(p => p.venc.slice(0, 7) === k) || null : null; }
+function saldoDevedor(fid, k){
+  const F = RD().financiamentos[fid]; if (!F) return null;
+  const ps = F.parcelas.filter(p => p.venc.slice(0, 7) <= k);
+  return ps.length ? ps.at(-1).saldo : (F.parcelas[0] ? F.parcelas[0].saldo + F.parcelas[0].amort : null);
+}
+
+/* ---------- itens do mês ---------- */
+function fonteDAtiva(f, k){
+  if (k < (f.inicio || RD().inicio)) return false;
+  if (f.fim && k > f.fim) return false;
+  if (Array.isArray(f.meses) && !f.meses.includes(parseYM(k).m)) return false;
+  return true;
+}
+function prevDateD(f, k){
+  const {y, m} = parseYM(k);
+  if (f.modo === 'cartao') return cartaoMes(f.cartao, k).venc;
+  if (f.modo === 'tabela') { const p = parcelaFin(f.financiamento, k); if (p) return p.venc; }
+  return dayOrNextBusiness(y, m, f.dia || 10);
+}
+function prevValorD(f, k){
+  if (f.modo === 'cartao') return cartaoMes(f.cartao, k).valor;
+  const l = lancD(k, f.id);
+  if (l && l.prev !== undefined && l.prev !== null) return l.prev;
+  if (f.modo === 'fixo') return f.valor ?? null;
+  if (f.modo === 'tabela') { const p = parcelaFin(f.financiamento, k); return p ? p.total : null; }
+  if (f.modo === 'ajuda') return ajudaCalc(f, k).valor;
+  return null;
+}
+function itensMesD(k){
+  const hoje = todayISO(), out = [];
+  for (const f of RD().fontes) {
+    if (!fonteDAtiva(f, k)) continue;
+    const l = lancD(k, f.id) || {};
+    const prevData = prevDateD(f, k), pv = prevValorD(f, k);
+    const status = l.real ? 'pago' : prevData < hoje ? 'atrasado' : 'previsto';
+    const estimado = !l.real && (pv === null || f.estimado || (f.modo === 'cartao' && !cartaoMes(f.cartao, k).fechada));
+    out.push({f, k, prevData, prevValor:pv, real:l.real || null, status, estimado, valor: l.real ? l.real.valor : pv, grupo:f.grupo});
+  }
+  for (const a of RD().avulsas) {
+    if (!a.data || a.data.slice(0, 7) !== k) continue;
+    const status = a.pago ? 'pago' : a.data < hoje ? 'atrasado' : 'previsto';
+    out.push({avulsa:a, f:{id:a.id, nome:a.desc, grupo:'ocasionais'}, k, prevData:a.data, prevValor:a.valor, real: a.pago ? {data:a.data, valor:a.valor} : null,
+      status, estimado: a.valor === null, valor:a.valor, grupo:'ocasionais'});
+  }
+  return out.sort((a, b) => GRUPOS_D.findIndex(g => g.id === a.grupo) - GRUPOS_D.findIndex(g => g.id === b.grupo) || (a.prevData < b.prevData ? -1 : a.prevData > b.prevData ? 1 : 0));
+}
+function resumoD(itens){
+  const r = {total:0, pago:0, aPagar:0, atrasadas:0, aDefinir:0};
+  for (const it of itens) {
+    if (it.valor !== null) r.total += it.valor;
+    if (it.real) r.pago += it.real.valor;
+    else { if (it.prevValor !== null) r.aPagar += it.prevValor; else r.aDefinir++; if (it.status === 'atrasado') r.atrasadas++; }
+  }
+  return r;
+}
+// Parte da parcela do financiamento que vira patrimônio (amortização) + amortizações extras do mês
+function amortizacaoMes(k){
+  let v = 0;
+  for (const f of RD().fontes) if (f.modo === 'tabela' && fonteDAtiva(f, k)) { const p = parcelaFin(f.financiamento, k); if (p) v += p.amort; }
+  for (const a of RD().avulsas) if (a.categoria === 'amortizacao' && a.data && a.data.slice(0, 7) === k && a.valor) v += a.valor;
+  return round2(v);
+}
+
+/* ---------- interface ---------- */
+let despView = 'mes', despMes = null, cartMes = null;
+
+function pillD(it){
+  if (it.status === 'pago') return `<span class="pill ok">Pago ${fmtDM(it.real.data)}</span>`;
+  if (it.prevValor === null) return `<span class="pill warn">${it.status === 'atrasado' ? 'Atrasado · ' : ''}A definir</span>`;
+  if (it.status === 'atrasado') return `<span class="pill bad">Atrasado</span>`;
+  return `<span class="pill ${it.estimado ? 'warn' : 'neutral'}">${it.estimado ? 'Estimado' : 'Vence'} ${fmtDM(it.prevData)}</span>`;
+}
+function subD(it){
+  const f = it.f;
+  if (it.avulsa) return `${esc((CATS_AVULSA.find(c => c[0] === it.avulsa.categoria) || [, 'Avulsa'])[1])}${it.avulsa.obs ? ' · ' + esc(it.avulsa.obs) : ''}`;
+  if (f.modo === 'cartao') { const cm = cartaoMes(f.cartao, it.k);
+    return cm.fechada ? `Fatura fechada · ${cm.fat.itens.length} lançamentos` : `Fatura aberta · parcelas ${fmtBRL(cm.parcelas)} + novos ${fmtBRL(cm.novos)}`; }
+  if (f.modo === 'tabela') { const p = parcelaFin(f.financiamento, it.k); return p ? `Parcela ${p.n} · juros ${fmtBRL(p.juros)} · amortização ${fmtBRL(p.amort)}` : 'Sem parcela no mês'; }
+  if (f.modo === 'ajuda') { const a = ajudaCalc(f, it.k); return `${fmtBRL(a.base)} − cartão ${fmtBRL(a.gastos)}${a.carry ? ' − saldo anterior ' + fmtBRL(a.carry) : ''}`; }
+  const partes = [];
+  if (f.parcelasAte) partes.push(`até ${MESES_C[parseYM(f.parcelasAte).m - 1]}/${parseYM(f.parcelasAte).y}`);
+  if (f.obs) partes.push(esc(f.obs));
+  if (Array.isArray(f.meses) && f.meses.length < 12) partes.push(f.meses.map(m => MESES_C[m - 1]).join(', '));
+  return partes.join(' · ') || (f.estimado ? 'Valor estimado' : 'Valor fixo');
+}
+
+function renderDespesas(view){
+  if (!despMes) despMes = currentYM() < RD().inicio ? RD().inicio : currentYM();
+  if (!cartMes) cartMes = despMes;
+  view.innerHTML = `
+    <div class="seg" role="tablist">
+      ${[['mes','Mês'],['cartoes','Cartões'],['fin','Financ.'],['cad','Cadastros']].map(([v, t]) => `<button data-v="${v}" aria-selected="${despView === v}">${t}</button>`).join('')}
+    </div>
+    <div id="despBody"></div>`;
+  view.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { despView = b.dataset.v; renderDespesas(view); }));
+  const body = view.querySelector('#despBody');
+  ({cartoes:renderCartoes, fin:renderFinanciamento, cad:renderDespCad}[despView] || renderDespMes)(body);
+}
+
+function mnavHTML(k, idPrev, idNext, min){
+  return `<div class="mnav"><button class="icon-ghost" id="${idPrev}" ${k <= min ? 'disabled' : ''} aria-label="Mês anterior">‹</button>
+    <div class="mtitle">${ymLabel(k)}</div><button class="icon-ghost" id="${idNext}" aria-label="Próximo mês">›</button></div>`;
+}
+
+function renderDespMes(body){
+  const k = despMes, itens = itensMesD(k), r = resumoD(itens);
+  body.innerHTML = `
+    ${mnavHTML(k, 'dPrev', 'dNext', RD().inicio)}
+    <section class="card summary">
+      <div class="sum-grid">
+        <div><div class="sum-l">Total do mês</div><div class="sum-v">${fmtBRL(r.total)}</div></div>
+        <div><div class="sum-l">Pago</div><div class="sum-v ok-t">${fmtBRL(r.pago)}</div></div>
+        <div><div class="sum-l">A pagar</div><div class="sum-v">${fmtBRL(r.aPagar)}</div></div>
+      </div>
+      ${r.total > 0 ? `<div class="bar"><span style="width:${Math.min(100, r.pago / r.total * 100).toFixed(1)}%"></span></div>` : ''}
+      ${r.atrasadas || r.aDefinir ? `<p class="small muted" style="margin:8px 0 0">${[r.atrasadas ? `${r.atrasadas} atrasada${r.atrasadas > 1 ? 's' : ''}` : '', r.aDefinir ? `${r.aDefinir} com valor a definir` : ''].filter(Boolean).join(' · ')}</p>` : ''}
+    </section>
+    <div class="row" style="margin:12px 0 2px"><button class="btn" id="addAv">+ Despesa avulsa</button></div>
+    ${GRUPOS_D.map(g => {
+      const gi = itens.filter(it => it.grupo === g.id); if (!gi.length) return '';
+      const gr = resumoD(gi);
+      return `<section class="card group">
+        <div class="g-head"><h2>${g.nome}</h2><div class="g-tot">${fmtBRL(gr.total)}<span class="small muted"> · pago ${fmtBRL(gr.pago)}</span></div></div>
+        <div class="list">${gi.map(it => `
+          <button class="item" data-id="${esc(it.f.id)}">
+            <div class="i-main"><div class="i-name">${esc(it.f.nome)}</div><div class="i-sub">${subD(it)}</div></div>
+            <div class="i-right"><div class="i-val ${it.valor === null ? 'muted' : ''}">${fmtBRL(it.valor)}</div>${pillD(it)}</div>
+          </button>`).join('')}</div>
+      </section>`;
+    }).join('')}`;
+  body.querySelector('#dPrev').addEventListener('click', () => { despMes = addMonths(despMes, -1); renderDespMes(body); });
+  body.querySelector('#dNext').addEventListener('click', () => { despMes = addMonths(despMes, 1); renderDespMes(body); });
+  body.querySelector('#addAv').addEventListener('click', () => editAvulsa(null, k, () => renderDespMes(body)));
+  body.querySelectorAll('.item').forEach(b => b.addEventListener('click', () => {
+    const it = itens.find(i => i.f.id === b.dataset.id);
+    if (it.avulsa) editAvulsa(it.avulsa, k, () => renderDespMes(body));
+    else editDespesa(it, () => renderDespMes(body));
+  }));
+}
+
+function editDespesa(it, refresh){
+  const f = it.f, isCartao = f.modo === 'cartao', isAjuda = f.modo === 'ajuda';
+  const cm = isCartao ? cartaoMes(f.cartao, it.k) : null, aj = isAjuda ? ajudaCalc(f, it.k) : null;
+  const podePrev = !it.real && !(isCartao && cm.fechada) && !isAjuda && f.modo !== 'tabela';
+  const m = sheet(`
+    <h2>${esc(f.nome)}</h2>
+    <p class="muted small" style="margin-top:-4px">${ymLabel(it.k)} · ${subD(it)}</p>
+    <dl class="kv" style="margin:12px 0">
+      <dt>Vencimento</dt><dd>${fmtDM(it.prevData)}</dd>
+      <dt>${isCartao && cm.fechada ? 'Fatura' : 'Previsto'}</dt><dd>${fmtBRL(it.prevValor)}</dd>
+      ${it.real ? `<dt>Pago</dt><dd>${fmtDM(it.real.data)} · ${fmtBRL(it.real.valor)}</dd>` : ''}
+    </dl>
+    ${isAjuda ? `<div class="note warn" style="margin-bottom:12px">Ajuda ${fmtBRL(aj.base)} − gastos da ${pessoaAbate()} nos cartões ${fmtBRL(aj.gastos)}${aj.carry ? ` − saldo do mês anterior ${fmtBRL(aj.carry)}` : ''} = <b>${fmtBRL(aj.valor)}</b>${aj.excedente ? `. Excedente de ${fmtBRL(aj.excedente)} vai para o próximo mês.` : ''}
+      ${aj.compras.length ? `<div class="mini" style="margin-top:8px">${aj.compras.map(c => `<div><span>${fmtDM(c.d)} · ${esc(c.desc)}</span><span>${fmtBRL(c.valor)}</span></div>`).join('')}</div>` : ''}</div>` : ''}
+    ${isCartao ? `<button class="btn block" id="verFat" type="button" style="margin-bottom:12px">Ver fatura e categorias</button>` : ''}
+    ${podePrev ? `<form class="stack" id="fPrev"><h3 class="sub">${isCartao ? 'Estimativa da fatura' : 'Previsão'}</h3>
+        <label>${isCartao ? `Valor estimado (parcelas conhecidas ${fmtBRL(cm.parcelas)})` : 'Valor previsto'}<input type="text" inputmode="decimal" name="v" value="${it.prevValor === null ? '' : fmtNum(it.prevValor)}" placeholder="em branco = ${isCartao ? 'estimativa automática' : 'a definir'}"></label>
+        <button class="btn" type="submit">Salvar previsão</button></form>` : ''}
+    ${it.real ? `<form class="stack" id="fReal" style="margin-top:12px"><h3 class="sub">Pagamento</h3>
+        <label>Data<input type="date" name="data" value="${it.real.data}" required></label>
+        <label>Valor pago<input type="text" inputmode="decimal" name="valor" value="${fmtNum(it.real.valor)}" required></label>
+        <div class="error" data-err></div>
+        <div class="row"><button class="btn primary" type="submit">Salvar</button><button class="btn" type="button" id="undo">Desfazer pagamento</button></div></form>`
+      : `<form class="stack" id="fReal" style="margin-top:12px"><h3 class="sub">Registrar pagamento</h3>
+        <label>Data<input type="date" name="data" value="${todayISO()}" required></label>
+        <label>Valor pago<input type="text" inputmode="decimal" name="valor" value="${it.prevValor === null ? '' : fmtNum(it.prevValor)}" required></label>
+        <div class="error" data-err></div>
+        <button class="btn primary" type="submit">Confirmar pagamento</button></form>`}
+    <div class="actions"><button class="btn" type="button" id="close">Fechar</button></div>`);
+  const lid = isCartao ? 'cartao-' + f.cartao : f.id;
+  const done = async () => { closeModal(); await save(); refresh(); };
+  m.querySelector('#close').addEventListener('click', closeModal);
+  m.querySelector('#verFat')?.addEventListener('click', () => { closeModal(); despView = 'cartoes'; cartMes = it.k; go('despesas'); });
+  m.querySelector('#fPrev')?.addEventListener('submit', async e => {
+    e.preventDefault(); const v = parseBRL(e.target.v.value);
+    if (Number.isNaN(v)) { toast('Valor inválido.'); return; }
+    setLancD(it.k, lid, {prev: v === null ? undefined : v}); await done(); toast('Previsão salva.');
+  });
+  m.querySelector('#fReal').addEventListener('submit', async e => {
+    e.preventDefault(); const err = e.target.querySelector('[data-err]');
+    const v = parseBRL(e.target.valor.value), d = e.target.data.value;
+    if (v === null || Number.isNaN(v)) { err.textContent = 'Informe o valor pago.'; return; }
+    if (!d) { err.textContent = 'Informe a data.'; return; }
+    setLancD(it.k, f.id, {real:{data:d, valor:round2(v)}}); await done(); toast('Pagamento registrado.');
+  });
+  m.querySelector('#undo')?.addEventListener('click', async () => { setLancD(it.k, f.id, {real:undefined}); await done(); toast('Pagamento desfeito.'); });
+}
+
+async function editAvulsa(a, k, refresh){
+  const novo = !a;
+  const r = await modal({ title: novo ? 'Despesa avulsa' : a.desc, confirm:'Salvar', alt: novo ? '' : 'Excluir',
+    html:'<p class="muted small">Sem data, fica na lista de planejadas (Cadastros). Marque "Paga" se já saiu da conta.</p>',
+    fields:[
+      {name:'desc', label:'Descrição', value: a ? a.desc : ''},
+      {name:'categoria', label:'Categoria', type:'select', value: a ? a.categoria : 'manutencao', options:CATS_AVULSA},
+      {name:'data', label:'Data', type:'date', value: a ? (a.data || '') : todayISO(), required:false},
+      {name:'valor', label:'Valor', value: a && a.valor !== null ? fmtNum(a.valor) : '', inputmode:'decimal', required:false},
+      {name:'pago', label:'Situação', type:'select', value: a ? (a.pago ? 's' : 'n') : 's', options:[['s','Paga'],['n','Prevista']]},
+      {name:'obs', label:'Observação', value: a ? (a.obs || '') : '', required:false}
+    ],
+    validate: v => !v.desc.trim() ? 'Informe a descrição.' : Number.isNaN(parseBRL(v.valor)) ? 'Valor inválido.' : (v.pago === 's' && (!v.data || parseBRL(v.valor) === null)) ? 'Para marcar como paga, informe data e valor.' : '' });
+  if (!r) return;
+  const R = RD();
+  if (r.__alt) { R.avulsas = R.avulsas.filter(x => x !== a); await save(); refresh(); toast('Excluída.'); return; }
+  const dados = {desc:r.desc.trim(), categoria:r.categoria, data:r.data || null, valor:parseBRL(r.valor), pago:r.pago === 's', obs:r.obs.trim() || undefined};
+  if (novo) R.avulsas.push(Object.assign({id:uid('av')}, dados)); else Object.assign(a, dados);
+  await save(); refresh(); toast('Salvo.');
+}
+
+/* ---------- cartões: tela ---------- */
+function renderCartoes(body){
+  const k = cartMes, itens = itensCartoesMes(k);
+  const porCat = {}; itens.forEach(i => { porCat[i.cat] = (porCat[i.cat] || 0) + i.valor; });
+  const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
+  const totCat = cats.reduce((s, [, v]) => s + v, 0);
+  const duda = itens.filter(i => i.pessoa === pessoaAbate()).reduce((s, i) => s + i.valor, 0);
+  body.innerHTML = `
+    ${mnavHTML(k, 'cPrev', 'cNext', '2026-01')}
+    <div class="row" style="margin-bottom:12px"><button class="btn primary" id="imp">Importar fatura (PDF)</button></div>
+    <section class="card group">
+      <div class="g-head"><h2>Faturas com vencimento no mês</h2></div>
+      <div class="list">${RD().cartoes.map(c => { const cm = cartaoMes(c.id, k); return `
+        <button class="item" data-c="${esc(c.id)}">
+          <div class="i-main"><div class="i-name">${esc(c.nome)}</div>
+            <div class="i-sub">${cm.fechada ? `Fechada em ${fmtDM(cm.fat.fech)} · ${cm.fat.itens.length} lançamentos` : `Aberta · parcelas ${fmtBRL(cm.parcelas)} + novos ${fmtBRL(cm.novos)}${cm.manual ? ' (manual)' : ''}`}</div></div>
+          <div class="i-right"><div class="i-val">${fmtBRL(cm.valor)}</div><span class="pill ${cm.fechada ? 'neutral' : 'warn'}">${cm.fechada ? 'Vence' : 'Estimada'} ${fmtDM(cm.venc)}</span></div>
+        </button>`; }).join('')}</div>
+    </section>
+    ${cats.length ? `<section class="card">
+      <div class="g-head"><h2>Gastos por categoria</h2><div class="g-tot">${fmtBRL(totCat)}</div></div>
+      <p class="small muted" style="margin:0 0 8px">Só faturas fechadas e importadas.</p>
+      ${cats.map(([c, v]) => `<div class="hbar"><span class="hb-l">${esc(CAT_NOME[c] || c)}</span><span class="hb-b"><i style="width:${(v / cats[0][1] * 100).toFixed(1)}%"></i></span><span class="hb-v">${fmtNum(v, 0)}</span></div>`).join('')}
+      ${duda ? `<p class="small" style="margin:12px 0 0">${pessoaAbate()}: <b>${fmtBRL(duda)}</b> (abatido da ajuda de custo)</p>` : ''}
+    </section>` : '<div class="empty">Nenhuma fatura fechada com vencimento neste mês. Importe o PDF quando a fatura fechar.</div>'}`;
+  body.querySelector('#cPrev').addEventListener('click', () => { cartMes = addMonths(cartMes, -1); renderCartoes(body); });
+  body.querySelector('#cNext').addEventListener('click', () => { cartMes = addMonths(cartMes, 1); renderCartoes(body); });
+  body.querySelector('#imp').addEventListener('click', () => importarPDF('fatura', () => renderCartoes(body)));
+  body.querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => verFatura(b.dataset.c, k, () => renderCartoes(body))));
+}
+
+function verFatura(id, k, refresh){
+  const c = cartaoOf(id), cm = cartaoMes(id, k);
+  const itens = cm.fechada ? cm.fat.itens.map((it, idx) => Object.assign({}, it, {idx, cat:categoriaDe(it)})) : cm.itensParc.map(it => Object.assign({}, it, {cat:categoriaDe(it)}));
+  const grupos = {}; itens.forEach(i => { (grupos[i.cat] = grupos[i.cat] || []).push(i); });
+  const ordem = Object.entries(grupos).sort((a, b) => b[1].reduce((s, i) => s + i.valor, 0) - a[1].reduce((s, i) => s + i.valor, 0));
+  const m = sheet(`
+    <h2>${esc(c.nome)}</h2>
+    <p class="muted small" style="margin-top:-4px">Vencimento ${fmtDM(cm.venc)} · ${cm.fechada ? 'fatura fechada' : 'fatura aberta (só parcelas conhecidas)'}</p>
+    <dl class="kv" style="margin:10px 0">
+      <dt>${cm.fechada ? 'Total' : 'Estimativa'}</dt><dd>${fmtBRL(cm.valor)}</dd>
+      ${cm.fechada ? `<dt>Conferência</dt><dd>${cm.fat.confere ? '✓ soma confere' : `<span class="bad-t">soma ${fmtBRL(cm.fat.soma)}</span>`}</dd>` : `<dt>Parcelas</dt><dd>${fmtBRL(cm.parcelas)}</dd><dt>Gastos novos</dt><dd>${fmtBRL(cm.novos)}</dd>`}
+    </dl>
+    ${ordem.map(([cat, its]) => `<h3 class="sub" style="margin-top:14px">${esc(CAT_NOME[cat] || cat)} · ${fmtBRL(its.reduce((s, i) => s + i.valor, 0))}</h3>
+      <div class="list">${its.map(i => `<button class="item tx" ${cm.fechada ? `data-i="${i.idx}"` : 'disabled'}>
+        <div class="i-main"><div class="i-name" style="font-weight:500">${esc(i.desc)}</div><div class="i-sub">${fmtDM(i.d)}${i.parc ? ` · parcela ${i.parc[0]}/${i.parc[1]}` : ''}${i.pessoa && i.pessoa !== RD().titular ? ' · ' + esc(i.pessoa) : ''}</div></div>
+        <div class="i-right"><div class="i-val">${fmtBRL(i.valor)}</div></div></button>`).join('')}</div>`).join('')}
+    ${cm.fechada ? `<div class="row" style="margin-top:14px"><button class="btn" id="rem" type="button">Remover esta fatura</button></div>` : ''}
+    <div class="actions"><button class="btn" type="button" id="close">Fechar</button></div>`);
+  m.querySelector('#close').addEventListener('click', closeModal);
+  m.querySelector('#rem')?.addEventListener('click', async () => {
+    const ok = await modal({title:'Remover fatura?', danger:true, confirm:'Remover', html:'<p class="muted small">Os lançamentos desta fatura saem do app. Você pode importar o PDF de novo depois.</p>'});
+    if (!ok) return; delete RD().faturas[id][k]; await save(); refresh(); toast('Fatura removida.');
+  });
+  m.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => recategorizar(cm.fat.itens[Number(b.dataset.i)], () => verFatura(id, k, refresh))));
+}
+
+async function recategorizar(it, back){
+  const sugest = it.desc.replace(/\s*\d{1,3}\/\d{2,3}.*$/, '').split(' ').slice(0, 2).join(' ');
+  const r = await modal({ title: it.desc, confirm:'Salvar',
+    html:`<p class="muted small">${fmtBRL(it.valor)} · categoria atual: ${esc(CAT_NOME[categoriaDe(it)])}</p>`,
+    fields:[
+      {name:'cat', label:'Categoria', type:'select', value:categoriaDe(it), options:CATS_CARTAO},
+      {name:'regra', label:'Aplicar a', type:'select', value:'regra', options:[['regra','Todas as compras com o texto abaixo'],['so','Só esta compra']]},
+      {name:'txt', label:'Texto da regra', value:sugest, required:false}
+    ]});
+  if (!r) { back(); return; }
+  if (r.regra === 'regra' && r.txt.trim()) {
+    const R = RD(); R.regras = (R.regras || []).filter(x => x.txt.toUpperCase() !== r.txt.trim().toUpperCase());
+    R.regras.push({txt:r.txt.trim().toUpperCase(), cat:r.cat}); delete it.catManual;
+  } else it.catManual = r.cat;
+  await save(); back(); toast('Categoria salva.');
+}
+
+/* ---------- importação de PDF (pdf.js carregado sob demanda) ---------- */
+const PDFJS_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/pdf.min.mjs';
+const PDFJS_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/pdf.worker.min.mjs';
+let pdfjsLib = null;
+async function lerPDF(file){
+  if (!pdfjsLib) { pdfjsLib = await import(PDFJS_URL); pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; }
+  const data = new Uint8Array(await file.arrayBuffer());
+  const task = pdfjsLib.getDocument({data, isEvalSupported:false});
+  task.onPassword = async (cb, reason) => {
+    const r = await modal({title:'PDF protegido', confirm:'Abrir', html:`<p class="muted small">${reason === 2 ? 'Senha incorreta. ' : ''}Digite a senha do PDF (o banco costuma usar parte do CPF).</p>`,
+      fields:[{name:'pw', label:'Senha do PDF', type:'password'}]});
+    if (r) cb(r.pw); else task.destroy();
+  };
+  const doc = await task.promise, pages = [];
+  for (let p = 1; p <= doc.numPages; p++) {
+    const page = await doc.getPage(p), vp = page.getViewport({scale:1}), tc = await page.getTextContent();
+    pages.push({w:vp.width, items:tc.items.filter(i => i.str && i.str.trim()).map(i => ({s:i.str, x:i.transform[4], y:i.transform[5], w:i.width}))});
+  }
+  return pages;
+}
+function pickPDF(){
+  return new Promise(resolve => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf';
+    inp.onchange = () => resolve(inp.files[0] || null); inp.click();
+  });
+}
+async function importarPDF(tipo, refresh){
+  const file = await pickPDF(); if (!file) return;
+  let pages;
+  try { toast('Lendo o PDF…'); pages = await lerPDF(file); }
+  catch(e){ console.error(e); toast(navigator.onLine ? 'Não foi possível ler este PDF.' : 'Sem internet: o leitor de PDF precisa ser baixado uma vez.'); return; }
+  if (tipo === 'ddc') return importarDDC(pages, refresh);
+  const fat = PDFP.fatura(pages);
+  if (!fat) { toast('Não reconheci esta fatura. Hoje leio Itaú e Amex (Bradesco).'); return; }
+  fat.itens.forEach(i => { i.pessoa = apelido(i.pessoa); });
+  let card = RD().cartoes.find(c => c.banco === fat.banco && (fat.banco === 'amex' || c.final === fat.final));
+  const k = fat.venc.slice(0, 7);
+  const duda = fat.itens.filter(i => i.pessoa === pessoaAbate()).reduce((s, i) => s + i.valor, 0);
+  const existe = card && faturasDo(card.id)[k];
+  const r = await modal({ title:'Importar fatura', confirm:'Importar',
+    html:`<dl class="kv"><dt>Banco</dt><dd>${fat.banco === 'itau' ? 'Itaú' : 'Amex (Bradesco)'} · final ${esc(fat.final || '')}</dd>
+      <dt>Vencimento</dt><dd>${fmtDM(fat.venc)}/${fat.venc.slice(0, 4)}</dd><dt>Total</dt><dd>${fmtBRL(fat.total)}</dd>
+      <dt>Lançamentos</dt><dd>${fat.itens.length}</dd><dt>Conferência</dt><dd>${fat.confere ? '✓ soma confere' : `<span class="bad-t">soma ${fmtBRL(fat.soma)}, diferente do total</span>`}</dd>
+      ${duda ? `<dt>${pessoaAbate()}</dt><dd>${fmtBRL(duda)}</dd>` : ''}</dl>
+      ${existe ? '<p class="note warn" style="margin-top:10px">Já existe uma fatura deste cartão com esse vencimento. Ela será substituída (categorias ajustadas à mão nela se perdem).</p>' : ''}`,
+    fields: card ? [] : [{name:'card', label:'Cartão', type:'select', value:'', options:RD().cartoes.map(c => [c.id, c.nome])}] });
+  if (!r) return;
+  if (!card) card = cartaoOf(r.card);
+  RD().faturas[card.id] = RD().faturas[card.id] || {};
+  RD().faturas[card.id][k] = {venc:fat.venc, fech:fat.fech, proxFech:fat.proxFech, total:fat.total, soma:fat.soma, confere:fat.confere, futuras:fat.futuras, itens:fat.itens, importadaEm:todayISO()};
+  setLancD(k, 'cartao-' + card.id, {prev:undefined});
+  await save(); refresh(); toast('Fatura importada.');
+}
+async function importarDDC(pages, refresh){
+  const d = PDFP.ddc(pages);
+  if (!d) { toast('Não reconheci este demonstrativo.'); return; }
+  const ult = d.parcelas.at(-1);
+  const r = await modal({title:'Atualizar financiamento', confirm:'Atualizar',
+    html:`<dl class="kv"><dt>Parcelas</dt><dd>${d.parcelas.length}</dd><dt>Última</dt><dd>${fmtDM(ult.venc)}/${ult.venc.slice(0, 4)}</dd>
+      <dt>Amortizações extras</dt><dd>${d.operacoes.filter(o => /Amortiza/i.test(o.tipo)).length}</dd></dl>
+      <p class="muted small" style="margin-top:8px">A tabela de parcelas do financiamento da casa será substituída por esta.</p>`});
+  if (!r) return;
+  const F = RD().financiamentos.casa || (RD().financiamentos.casa = {nome:'Financiamento da casa'});
+  Object.assign(F, {sistema:d.sistema, taxaAnoEf:d.taxaAnoEf, taxaMes:d.taxaMes, prazo:d.prazo, parcelas:d.parcelas, operacoes:d.operacoes, atualizadoEm:todayISO()});
+  await save(); refresh(); toast('Financiamento atualizado.');
+}
+
+/* ---------- financiamento: tela e simulador ---------- */
+function simularAmortizacao(F, k, valor){
+  const rest = F.parcelas.filter(p => p.venc.slice(0, 7) > k);
+  const base = F.parcelas.filter(p => p.venc.slice(0, 7) <= k).at(-1);
+  if (!base || !rest.length) return null;
+  const i = F.taxaMes / 100, A = rest[0].amort;
+  const jurosOrig = rest.reduce((s, p) => s + p.juros, 0);
+  let saldo = Math.max(0, base.saldo - valor), jurosNovo = 0, n = 0;
+  while (saldo > 0.01 && n < 600) { jurosNovo += saldo * i; saldo = Math.max(0, saldo - A); n++; }
+  const fim = addMonths(k, n);
+  return {parcelasAntes:rest.length, parcelasDepois:n, menos:rest.length - n, fimAntes:rest.at(-1).venc.slice(0, 7), fimDepois:fim,
+    jurosEconomizados: round2(jurosOrig - jurosNovo), saldoAntes:base.saldo, saldoDepois: round2(Math.max(0, base.saldo - valor))};
+}
+function sparkSaldo(F){
+  const ps = F.parcelas.filter((p, i) => i % 6 === 0 || i === F.parcelas.length - 1);
+  const max = Math.max(...ps.map(p => p.saldo)), W = 320, H = 90;
+  const pts = ps.map((p, i) => `${(i / (ps.length - 1) * W).toFixed(1)},${(H - p.saldo / max * H).toFixed(1)}`).join(' ');
+  const hoje = F.parcelas.findIndex(p => p.venc.slice(0, 7) >= currentYM());
+  const xh = hoje >= 0 ? (hoje / (F.parcelas.length - 1) * W).toFixed(1) : null;
+  return `<svg viewBox="0 0 ${W} ${H + 18}" class="chart" role="img" aria-label="Saldo devedor ao longo do contrato">
+    <polyline points="${pts}" fill="none" stroke="var(--primary-2)" stroke-width="2" stroke-linejoin="round"/>
+    ${xh ? `<line x1="${xh}" x2="${xh}" y1="0" y2="${H}" stroke="var(--muted)" stroke-dasharray="3 3"/>` : ''}
+    <text x="0" y="${H + 14}" class="ax">${F.parcelas[0].venc.slice(0, 4)}</text><text x="${W}" y="${H + 14}" class="ax" text-anchor="end">${F.parcelas.at(-1).venc.slice(0, 4)}</text>
+  </svg>`;
+}
+function renderFinanciamento(body){
+  const F = finCasa();
+  if (!F || !F.parcelas) { body.innerHTML = `<div class="empty">Importe o demonstrativo (DDC) do financiamento em PDF.</div>
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="impD">Importar demonstrativo</button></div>`;
+    body.querySelector('#impD').addEventListener('click', () => importarPDF('ddc', () => renderFinanciamento(body))); return; }
+  const k = currentYM() < RD().inicio ? RD().inicio : currentYM();
+  const p = parcelaFin('casa', k) || F.parcelas.find(x => x.venc.slice(0, 7) > k);
+  const saldo = saldoDevedor('casa', k), rest = F.parcelas.filter(x => x.venc.slice(0, 7) > k).length;
+  const amortExtras = (F.operacoes || []).filter(o => /Amortiza/i.test(o.tipo));
+  const avAm = RD().avulsas.filter(a => a.categoria === 'amortizacao' && a.data && !amortExtras.some(o => o.data === a.data));
+  body.innerHTML = `
+    <section class="card">
+      <div class="g-head"><h2>${esc(F.nome || 'Financiamento da casa')}</h2><span class="pill neutral">${esc(F.sistema || '')} · ${fmtNum(F.taxaAnoEf || 0, 1)}% a.a.</span></div>
+      <div class="sum-grid" style="margin-top:8px">
+        <div><div class="sum-l">Saldo devedor</div><div class="sum-v">${fmtBRL(saldo)}</div></div>
+        <div><div class="sum-l">Parcelas restantes</div><div class="sum-v">${rest}</div></div>
+        <div><div class="sum-l">Término</div><div class="sum-v">${MESES_C[Number(F.parcelas.at(-1).venc.slice(5, 7)) - 1]}/${F.parcelas.at(-1).venc.slice(0, 4)}</div></div>
+      </div>
+      ${sparkSaldo(F)}
+      <p class="small muted" style="margin:4px 0 0">Saldo após a parcela de ${ymLabel(k)}. O banco projeta as parcelas futuras com TR zero.</p>
+    </section>
+    ${p ? `<section class="card"><h2>Parcela ${p.n} · ${fmtDM(p.venc)}/${p.venc.slice(0, 4)}</h2>
+      <div class="hbar"><span class="hb-l">Juros</span><span class="hb-b"><i style="width:${(p.juros / p.total * 100).toFixed(1)}%;background:var(--danger)"></i></span><span class="hb-v">${fmtNum(p.juros, 0)}</span></div>
+      <div class="hbar"><span class="hb-l">Amortização</span><span class="hb-b"><i style="width:${(p.amort / p.total * 100).toFixed(1)}%"></i></span><span class="hb-v">${fmtNum(p.amort, 0)}</span></div>
+      <div class="hbar"><span class="hb-l">Seguros e taxa</span><span class="hb-b"><i style="width:${((p.mip + p.dfi + p.tca) / p.total * 100).toFixed(1)}%;background:var(--muted)"></i></span><span class="hb-v">${fmtNum(p.mip + p.dfi + p.tca, 0)}</span></div>
+      <p class="small muted" style="margin:8px 0 0">Total ${fmtBRL(p.total)}: ${fmtNum(p.juros / p.total * 100, 0)}% são juros.</p></section>` : ''}
+    <section class="card stack">
+      <h2>Simular amortização</h2>
+      <p class="small muted" style="margin:0">Amortização com redução de prazo, como você já fez.</p>
+      <label>Valor a amortizar<input type="text" inputmode="decimal" id="sV" placeholder="100.000,00"></label>
+      <label>Mês da amortização<input type="month" id="sM" value="${k}"></label>
+      <label>Rendimento líquido anual dos investimentos (%)<input type="text" inputmode="decimal" id="sR" placeholder="ex.: 10,5" value="${esc(RD().simRend || '')}"></label>
+      <button class="btn primary" id="sGo">Simular</button>
+      <div id="sOut"></div>
+    </section>
+    <section class="card">
+      <div class="g-head"><h2>Amortizações extras</h2></div>
+      ${amortExtras.length || avAm.length ? `<div class="mini">${amortExtras.map(o => `<div><span>${fmtDM(o.data)}/${o.data.slice(0, 4)}</span><span>${fmtBRL(o.valor)}</span></div>`).join('')}
+        ${avAm.map(a => `<div><span>${fmtDM(a.data)}/${a.data.slice(0, 4)} · ainda não no demonstrativo</span><span>${fmtBRL(a.valor)}</span></div>`).join('')}</div>` : '<p class="small muted">Nenhuma registrada.</p>'}
+      <p class="small muted" style="margin:10px 0 0">Para registrar uma nova, lance uma despesa avulsa na categoria "Amortização do financiamento" e depois importe o demonstrativo atualizado.</p>
+      <div class="row" style="margin-top:10px"><button class="btn" id="impD">Importar demonstrativo atualizado</button></div>
+    </section>`;
+  body.querySelector('#impD').addEventListener('click', () => importarPDF('ddc', () => renderFinanciamento(body)));
+  body.querySelector('#sGo').addEventListener('click', async () => {
+    const v = parseBRL(body.querySelector('#sV').value), mk = body.querySelector('#sM').value || k, rend = parseBRL(body.querySelector('#sR').value);
+    const out = body.querySelector('#sOut');
+    if (!v || Number.isNaN(v)) { out.innerHTML = '<p class="error">Informe o valor.</p>'; return; }
+    const s = simularAmortizacao(F, mk, v);
+    if (!s) { out.innerHTML = '<p class="error">Mês fora do contrato.</p>'; return; }
+    if (rend && !Number.isNaN(rend)) { RD().simRend = body.querySelector('#sR').value; save(); }
+    const anos = monthsBetween(mk, s.fimAntes) / 12;
+    out.innerHTML = `<dl class="kv" style="margin-top:6px">
+      <dt>Parcelas a menos</dt><dd>${s.menos}</dd>
+      <dt>Novo término</dt><dd>${MESES_C[parseYM(s.fimDepois).m - 1]}/${parseYM(s.fimDepois).y} (antes ${MESES_C[parseYM(s.fimAntes).m - 1]}/${parseYM(s.fimAntes).y})</dd>
+      <dt>Juros que deixam de ser pagos</dt><dd><b>${fmtBRL(s.jurosEconomizados)}</b></dd>
+      <dt>Novo saldo devedor</dt><dd>${fmtBRL(s.saldoDepois)}</dd></dl>
+      <p class="small muted" style="margin:8px 0 0">Não inclui a redução dos seguros. ${rend && !Number.isNaN(rend) ? `Comparação: o financiamento custa ${fmtNum(F.taxaAnoEf, 1)}% ao ano; você informou rendimento líquido de ${fmtNum(rend, 1)}% ao ano. ${rend < F.taxaAnoEf ? 'Pela taxa, amortizar rende mais que manter o dinheiro aplicado.' : 'Pela taxa, o investimento rende mais que o custo do financiamento.'} A decisão também envolve liquidez e reserva de emergência.` : 'Informe o rendimento líquido dos investimentos para comparar com o custo do financiamento.'}</p>`;
+  });
+}
+
+/* ---------- cadastros de despesas ---------- */
+function renderDespCad(body){
+  const R = RD(), semData = R.avulsas.filter(a => !a.data);
+  body.innerHTML = `
+    <div class="row" style="margin-bottom:12px"><button class="btn" id="addF">+ Despesa fixa</button></div>
+    ${GRUPOS_D.filter(g => g.id !== 'ocasionais').map(g => {
+      const fs = R.fontes.filter(f => f.grupo === g.id); if (!fs.length) return '';
+      return `<section class="card"><div class="g-head"><h2>${g.nome}</h2></div><div class="list">${fs.map(f => `
+        <button class="item" data-f="${esc(f.id)}">
+          <div class="i-main"><div class="i-name">${esc(f.nome)}${f.fim && f.fim < currentYM() ? ' <span class="pill neutral">encerrada</span>' : ''}</div>
+            <div class="i-sub">${f.modo === 'cartao' ? `vence dia ${cartaoOf(f.cartao).diaVenc}, fecha dia ${cartaoOf(f.cartao).diaFech}` : f.modo === 'tabela' ? 'tabela do financiamento' : `dia ${f.dia}`}${Array.isArray(f.meses) ? ` · ${f.meses.length ? f.meses.map(m => MESES_C[m - 1]).join(', ') : 'sem mês definido'}` : ''}${f.fim ? ` · até ${f.fim.slice(5)}/${f.fim.slice(0, 4)}` : ''}</div></div>
+          <div class="i-right"><div class="i-val">${f.modo === 'fixo' ? fmtBRL(f.valor) : f.modo === 'cartao' ? 'fatura' : f.modo === 'tabela' ? 'tabela' : f.modo === 'ajuda' ? fmtBRL(f.valor) : '<span class="muted">a definir</span>'}</div>
+            ${f.estimado ? '<span class="pill warn">estimado</span>' : ''}</div>
+        </button>`).join('')}</div></section>`;
+    }).join('')}
+    <section class="card"><div class="g-head"><h2>Planejadas sem data</h2></div>
+      ${semData.length ? `<div class="list">${semData.map(a => `<button class="item" data-a="${esc(a.id)}"><div class="i-main"><div class="i-name">${esc(a.desc)}</div><div class="i-sub">${esc(a.obs || 'Defina a data quando souber')}</div></div><div class="i-right"><div class="i-val">${fmtBRL(a.valor)}</div></div></button>`).join('')}</div>` : '<p class="small muted">Nenhuma.</p>'}
+    </section>
+    <section class="card"><div class="g-head"><h2>Regras de categoria dos cartões</h2></div>
+      ${(R.regras || []).length ? `<div class="list">${R.regras.map((r, i) => `<div class="item" style="cursor:default"><div class="i-main"><div class="i-name" style="font-weight:500">contém "${esc(r.txt)}"</div><div class="i-sub">→ ${esc(CAT_NOME[r.cat])}</div></div><div class="i-right"><button class="btn small-btn" data-r="${i}">Remover</button></div></div>`).join('')}</div>`
+        : '<p class="small muted">Nenhuma regra sua ainda. Toque numa compra da fatura para mudar a categoria e criar uma regra.</p>'}
+    </section>`;
+  const again = () => renderDespCad(body);
+  body.querySelector('#addF').addEventListener('click', () => editFonteD(null, again));
+  body.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => editFonteD(R.fontes.find(f => f.id === b.dataset.f), again)));
+  body.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => editAvulsa(R.avulsas.find(a => a.id === b.dataset.a), mesVigente(), again)));
+  body.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', async () => { R.regras.splice(Number(b.dataset.r), 1); await save(); again(); }));
+}
+
+function editFonteD(f, refresh){
+  const novo = !f, R = RD();
+  const especial = f && ['cartao', 'tabela'].includes(f.modo);
+  const meses = f && Array.isArray(f.meses) ? f.meses : null;
+  const card = f && f.modo === 'cartao' ? cartaoOf(f.cartao) : null;
+  const m = sheet(`
+    <h2>${novo ? 'Nova despesa fixa' : esc(f.nome)}</h2>
+    <form class="stack" id="fF">
+      <label>Nome<input type="text" name="nome" value="${esc(f ? f.nome : '')}" required></label>
+      ${especial ? '' : `<label>Grupo<select name="grupo">${GRUPOS_D.filter(g => !['cartoes', 'ocasionais'].includes(g.id)).map(g => `<option value="${g.id}" ${f && f.grupo === g.id ? 'selected' : ''}>${g.nome}</option>`).join('')}</select></label>
+      <label>${f && f.modo === 'ajuda' ? 'Valor base da ajuda' : 'Valor (em branco = a definir a cada mês)'}<input type="text" inputmode="decimal" name="valor" value="${f && f.valor != null ? fmtNum(f.valor) : ''}"></label>
+      <label>Dia do vencimento<select name="dia">${Array.from({length:31}, (_, i) => `<option value="${i + 1}" ${(f ? f.dia : 10) === i + 1 ? 'selected' : ''}>Dia ${i + 1}</option>`).join('')}</select></label>
+      <label>Valor<select name="est"><option value="n">Exato</option><option value="s" ${f && f.estimado ? 'selected' : ''}>Estimado (muda todo mês)</option></select></label>`}
+      ${card ? `<label>Dia do vencimento<select name="cv">${Array.from({length:31}, (_, i) => `<option value="${i + 1}" ${card.diaVenc === i + 1 ? 'selected' : ''}>Dia ${i + 1}</option>`).join('')}</select></label>
+        <label>Dia do fechamento<select name="cf">${Array.from({length:31}, (_, i) => `<option value="${i + 1}" ${card.diaFech === i + 1 ? 'selected' : ''}>Dia ${i + 1}</option>`).join('')}</select></label>
+        <label>Estimativa de gastos novos sem fatura importada<input type="text" inputmode="decimal" name="cest" value="${card.estimativa != null ? fmtNum(card.estimativa) : ''}"></label>` : ''}
+      ${especial ? '' : `<div><div class="small" style="font-weight:550;margin-bottom:6px">Meses em que ocorre</div>
+        <div class="mgrid">${MESES_C.map((n, i) => `<label class="chk"><input type="checkbox" name="m" value="${i + 1}" ${!meses || meses.includes(i + 1) ? 'checked' : ''}>${n}</label>`).join('')}</div>
+        <p class="small muted" style="margin:6px 0 0">Desmarque os meses sem essa despesa. Todos desmarcados = planejada sem mês definido.</p></div>`}
+      <label>Termina em (opcional)<input type="month" name="fim" value="${f && f.fim ? f.fim : ''}"></label>
+      <div class="error" data-err></div>
+      <div class="actions"><button class="btn" type="button" id="cancel">Cancelar</button><button class="btn primary" type="submit">Salvar</button></div>
+    </form>`);
+  m.querySelector('#cancel').addEventListener('click', closeModal);
+  m.querySelector('#fF').addEventListener('submit', async e => {
+    e.preventDefault(); const fm = e.target, err = fm.querySelector('[data-err]');
+    if (!fm.nome.value.trim()) { err.textContent = 'Informe o nome.'; return; }
+    if (card) {
+      const est = parseBRL(fm.cest.value); if (Number.isNaN(est)) { err.textContent = 'Estimativa inválida.'; return; }
+      Object.assign(card, {diaVenc:Number(fm.cv.value), diaFech:Number(fm.cf.value), estimativa: est ?? 0});
+      f.nome = fm.nome.value.trim(); f.fim = fm.fim.value || undefined;
+    } else if (especial) { f.nome = fm.nome.value.trim(); f.fim = fm.fim.value || undefined; }
+    else {
+      const valor = parseBRL(fm.valor.value); if (Number.isNaN(valor)) { err.textContent = 'Valor inválido.'; return; }
+      const ms = [...fm.querySelectorAll('input[name=m]:checked')].map(i => Number(i.value));
+      const dados = {nome:fm.nome.value.trim(), grupo:fm.grupo.value, dia:Number(fm.dia.value), estimado: fm.est.value === 's',
+        meses: ms.length === 12 ? undefined : ms, fim: fm.fim.value || undefined};
+      if (novo) R.fontes.push(Object.assign({id:uid('df'), modo: valor === null ? 'manual' : 'fixo', valor, inicio:mesVigente()}, dados));
+      else {
+        congelarD(f);
+        Object.assign(f, dados);
+        if (f.modo === 'ajuda') f.valor = valor ?? f.valor;
+        else { f.modo = valor === null ? 'manual' : 'fixo'; f.valor = valor; }
+        for (const key of Object.keys(f)) if (f[key] === undefined) delete f[key];
+      }
+    }
+    closeModal(); await save(); refresh(); toast('Salvo.');
+  });
+}
+// grava a previsão dos meses passados antes de mudar uma despesa, para o histórico não mudar
+function congelarD(f){
+  if (!['fixo', 'manual'].includes(f.modo)) return;
+  for (let k = RD().inicio; k < mesVigente(); k = addMonths(k, 1)) {
+    if (!fonteDAtiva(f, k)) continue; const l = lancD(k, f.id) || {};
+    if (l.prev === undefined && f.valor != null) setLancD(k, f.id, {prev:f.valor});
+  }
+}
+
+/* ---------- cartão da tela inicial ---------- */
+function cardDespesasInicio(){
+  const k = mesVigente(), itens = itensMesD(k), r = resumoD(itens);
+  const prox = itens.filter(it => !it.real).sort((a, b) => a.prevData < b.prevData ? -1 : 1).slice(0, 4);
+  return `<section class="card">
+    <div class="g-head"><h2>Despesas de ${MESES[parseYM(k).m - 1]}</h2><button class="link" id="goDesp">Ver tudo</button></div>
+    <div class="sum-grid" style="margin-top:6px">
+      <div><div class="sum-l">Total</div><div class="sum-v">${fmtBRL(r.total)}</div></div>
+      <div><div class="sum-l">Pago</div><div class="sum-v ok-t">${fmtBRL(r.pago)}</div></div>
+      <div><div class="sum-l">A pagar</div><div class="sum-v">${fmtBRL(r.aPagar)}</div></div>
+    </div>
+    ${r.total > 0 ? `<div class="bar"><span style="width:${Math.min(100, r.pago / r.total * 100).toFixed(1)}%"></span></div>` : ''}
+    ${prox.length ? `<p class="small muted" style="margin:12px 0 4px">Próximos vencimentos</p><div class="mini">${prox.map(it => `<div><span>${fmtDM(it.prevData)} · ${esc(it.f.nome)}</span><span class="${it.status === 'atrasado' ? 'bad-t' : ''}">${fmtBRL(it.prevValor)}</span></div>`).join('')}</div>` : ''}
+  </section>`;
+}
+
+/* =====================================================================
+   ORÇAMENTO — orçado × previsto × realizado por mês, trimestre e ano,
+   resultado de caixa e patrimonial, destino da sobra.
+   Dados em S.data.modules.orcamento.
+   ===================================================================== */
+function emptyOrcamento(){ return {v:1, orcado:{}, original:{}, destinos:{}, meta:{valor:15000, ate:'2027-12'}}; }
+const RO = () => S.data.modules.orcamento;
+const TIPOS_DESTINO = [['investimentos','Investimentos'],['reserva','Reserva de emergência'],['conta','Fica em conta'],['outros','Outros']];
+const DESP_LINHAS = GRUPOS_D.filter(g => g.id !== 'cartoes');
+
+function orcadoDe(k, id){ const o = (RO().orcado[k] || {})[id]; return o === undefined ? null : o; }
+
+function valoresMes(k){
+  const rItens = itensMes(k), dItens = itensMesD(k);
+  const soma = (arr, fn) => round2(arr.reduce((s, x) => s + (fn(x) || 0), 0));
+  const out = {rec:{}, desp:{}, cats:{}};
+  for (const g of GRUPOS) {
+    const gi = rItens.filter(i => i.f.grupo === g.id);
+    out.rec[g.id] = {o:orcadoDe(k, 'rec:' + g.id), p:soma(gi, i => i.prevValor), r:soma(gi, i => i.real && i.real.valor)};
+  }
+  for (const g of GRUPOS_D) {
+    const gi = dItens.filter(i => i.grupo === g.id);
+    out.desp[g.id] = {o:orcadoDe(k, 'desp:' + g.id), p:soma(gi, i => i.prevValor), r:soma(gi, i => i.real && i.real.valor)};
+  }
+  // categorias dos cartões: realizado = faturas fechadas; previsto = fechadas ou parcelas conhecidas
+  const fech = itensCartoesMes(k), catsP = {}, catsR = {};
+  fech.forEach(i => { catsR[i.cat] = (catsR[i.cat] || 0) + i.valor; catsP[i.cat] = (catsP[i.cat] || 0) + i.valor; });
+  let novos = 0;
+  for (const c of RD().cartoes) {
+    const cm = cartaoMes(c.id, k); if (cm.fechada) continue;
+    cm.itensParc.forEach(i => { const cat = categoriaDe(i); catsP[cat] = (catsP[cat] || 0) + i.valor; });
+    novos += cm.novos;
+  }
+  for (const [c] of CATS_CARTAO) out.cats[c] = {o:orcadoDe(k, 'cat:' + c), p:round2(catsP[c] || 0), r:round2(catsR[c] || 0)};
+  out.cats.__novos = {o:null, p:round2(novos), r:0};
+  // orçado do cartão: soma das categorias, se houver; senão o valor do grupo
+  const oCats = CATS_CARTAO.map(([c]) => out.cats[c].o).filter(v => v !== null);
+  if (oCats.length) out.desp.cartoes.o = round2(oCats.reduce((s, v) => s + v, 0));
+  const tot = (obj, key) => { const vs = Object.values(obj).map(x => x[key]); return key === 'o' && vs.every(v => v === null) ? null : round2(vs.reduce((s, v) => s + (v || 0), 0)); };
+  out.totRec = {o:tot(out.rec, 'o'), p:tot(out.rec, 'p'), r:tot(out.rec, 'r')};
+  out.totDesp = {o:tot(out.desp, 'o'), p:tot(out.desp, 'p'), r:tot(out.desp, 'r')};
+  const sub = (a, b) => a === null || b === null ? null : round2(a - b);
+  out.caixa = {o:sub(out.totRec.o, out.totDesp.o), p:sub(out.totRec.p, out.totDesp.p), r:sub(out.totRec.r, out.totDesp.r)};
+  const amortP = amortizacaoMes(k);
+  const fc = RD().fontes.find(f => f.modo === 'tabela'), pc = parcelaFin('casa', k);
+  const amortR = round2((fc && lancD(k, fc.id)?.real && pc ? pc.amort : 0) + RD().avulsas.filter(a => a.categoria === 'amortizacao' && a.pago && a.data && a.data.slice(0, 7) === k).reduce((s, a) => s + (a.valor || 0), 0));
+  out.patr = {o: out.caixa.o === null ? null : round2(out.caixa.o + amortP), p: round2(out.caixa.p + amortP), r: round2(out.caixa.r + amortR)};
+  return out;
+}
+function somarValores(ks){
+  const vs = ks.map(valoresMes), acc = JSON.parse(JSON.stringify(vs[0]));
+  const add = (a, b) => { for (const key of ['o', 'p', 'r']) a[key] = a[key] === null && b[key] === null ? null : round2((a[key] || 0) + (b[key] || 0)); };
+  for (const v of vs.slice(1)) {
+    for (const sec of ['rec', 'desp', 'cats']) for (const id of Object.keys(v[sec])) add(acc[sec][id], v[sec][id]);
+    for (const key of ['totRec', 'totDesp', 'caixa', 'patr']) add(acc[key], v[key]);
+  }
+  return acc;
+}
+
+let orcView = 'mes', orcMes = null, orcTri = null, orcAno = null, abrirCats = false;
+const triDe = k => { const {y, m} = parseYM(k); return {y, q:Math.ceil(m / 3)}; };
+const mesesTri = (y, q) => [1, 2, 3].map(i => ymKey(y, (q - 1) * 3 + i));
+const mesesAno = y => Array.from({length:12}, (_, i) => ymKey(y, i + 1));
+
+function renderOrcamento(view){
+  if (!orcMes) orcMes = mesVigente();
+  if (!orcTri) orcTri = triDe(orcMes);
+  if (!orcAno) orcAno = parseYM(orcMes).y;
+  view.innerHTML = `
+    <div class="seg" role="tablist">${[['mes','Mês'],['tri','Trimestre'],['ano','Ano']].map(([v, t]) => `<button data-v="${v}" aria-selected="${orcView === v}">${t}</button>`).join('')}</div>
+    <div id="orcBody"></div>`;
+  view.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { orcView = b.dataset.v; renderOrcamento(view); }));
+  const body = view.querySelector('#orcBody');
+  if (orcView === 'tri') renderOrcPeriodo(body, 'tri'); else if (orcView === 'ano') renderOrcPeriodo(body, 'ano'); else renderOrcMes(body);
+}
+
+const n0 = v => v === null || v === undefined ? '—' : fmtNum(v, 0);
+function difCls(o, x, despesa){ if (o === null || x === null) return ''; const d = x - o; if (Math.abs(d) < 1) return ''; return (despesa ? d > 0 : d < 0) ? 'bad-t' : 'ok-t'; }
+function linhaHTML(nome, v, despesa, cls = '', attrs = ''){
+  return `<tr class="${cls}" ${attrs}><td>${nome}</td><td>${n0(v.o)}</td><td class="${difCls(v.o, v.p, despesa)}">${n0(v.p)}</td><td class="${difCls(v.o, v.r, despesa)}">${n0(v.r)}</td></tr>`;
+}
+function tabelaOrc(v){
+  const catsUsadas = CATS_CARTAO.filter(([c]) => v.cats[c].o !== null || v.cats[c].p || v.cats[c].r);
+  return `<div class="tbl-wrap"><table class="tbl orc">
+    <colgroup><col style="width:37%"><col><col><col></colgroup>
+    <thead><tr><th></th><th>Orçado</th><th>Previsto</th><th>Realiz.</th></tr></thead>
+    <tbody>
+      <tr class="sec"><td colspan="4">Receitas</td></tr>
+      ${GRUPOS.map(g => linhaHTML(g.nome, v.rec[g.id], false)).join('')}
+      ${linhaHTML('<b>Total</b>', v.totRec, false, 'tot')}
+      <tr class="sec"><td colspan="4">Despesas</td></tr>
+      ${DESP_LINHAS.map(g => linhaHTML(g.nome, v.desp[g.id], true)).join('')}
+      ${linhaHTML(`<button class="link tlink" id="tgCats">Cartões ${abrirCats ? '▾' : '▸'}</button>`, v.desp.cartoes, true)}
+      ${abrirCats ? catsUsadas.map(([c, nome]) => linhaHTML('<span class="ind">' + esc(nome) + '</span>', v.cats[c], true, 'sub')).join('') + (v.cats.__novos.p ? linhaHTML('<span class="ind">Gastos novos (a classificar)</span>', v.cats.__novos, true, 'sub') : '') : ''}
+      ${linhaHTML('<b>Total</b>', v.totDesp, true, 'tot')}
+      <tr class="sec"><td colspan="4">Resultado</td></tr>
+      ${linhaHTML('<b>De caixa</b>', v.caixa, false, 'tot')}
+      ${linhaHTML('Patrimonial', v.patr, false)}
+    </tbody></table></div>
+    <p class="small muted" style="margin:8px 2px 0">Valores em reais, sem centavos. Patrimonial = caixa + parte das parcelas e amortizações que abate a dívida da casa (vira patrimônio).</p>`;
+}
+
+function renderOrcMes(body){
+  const k = orcMes, v = valoresMes(k), dest = RO().destinos[k] || [];
+  const destTot = round2(dest.reduce((s, d) => s + d.valor, 0));
+  const sobra = v.caixa.r !== null && v.totRec.r ? v.caixa.r : v.caixa.p;
+  body.innerHTML = `
+    ${mnavHTML(k, 'oPrev', 'oNext', RD().inicio)}
+    <section class="card" style="padding:12px 8px">${tabelaOrc(v)}
+      <div class="row" style="margin:12px 4px 2px"><button class="btn" id="edit">Editar orçado</button></div></section>
+    <section class="card">
+      <div class="g-head"><h2>Destino da sobra</h2><div class="g-tot">${fmtBRL(sobra)}</div></div>
+      <p class="small muted" style="margin:0 0 8px">${v.totRec.r ? 'Sobra pelo realizado até agora.' : 'Sobra prevista.'} Destinado ${fmtBRL(destTot)} · falta destinar ${fmtBRL(round2((sobra || 0) - destTot))}.</p>
+      ${dest.length ? `<div class="list">${dest.map(d => `<button class="item" data-d="${esc(d.id)}"><div class="i-main"><div class="i-name">${esc((TIPOS_DESTINO.find(t => t[0] === d.tipo) || [, d.tipo])[1])}</div><div class="i-sub">${esc(d.obs || '')}${d.feito ? ' · feito' : ' · planejado'}</div></div><div class="i-right"><div class="i-val">${fmtBRL(d.valor)}</div></div></button>`).join('')}</div>` : ''}
+      <div class="row" style="margin-top:10px"><button class="btn" id="addDest">+ Destino</button></div>
+      <p class="small muted" style="margin:10px 0 0">Amortização extra da casa entra como despesa avulsa e já aparece no resultado patrimonial.</p>
+    </section>`;
+  body.querySelector('#oPrev').addEventListener('click', () => { orcMes = addMonths(orcMes, -1); renderOrcMes(body); });
+  body.querySelector('#oNext').addEventListener('click', () => { orcMes = addMonths(orcMes, 1); renderOrcMes(body); });
+  body.querySelector('#tgCats').addEventListener('click', () => { abrirCats = !abrirCats; renderOrcMes(body); });
+  body.querySelector('#edit').addEventListener('click', () => editarOrcado(k, () => renderOrcMes(body)));
+  body.querySelector('#addDest').addEventListener('click', () => editDestino(k, null, () => renderOrcMes(body)));
+  body.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => editDestino(k, dest.find(d => d.id === b.dataset.d), () => renderOrcMes(body))));
+}
+
+async function editDestino(k, d, refresh){
+  const r = await modal({title: d ? 'Destino da sobra' : 'Novo destino', confirm:'Salvar', alt: d ? 'Excluir' : '',
+    fields:[
+      {name:'tipo', label:'Para onde', type:'select', value: d ? d.tipo : 'investimentos', options:TIPOS_DESTINO},
+      {name:'valor', label:'Valor', value: d ? fmtNum(d.valor) : '', inputmode:'decimal'},
+      {name:'feito', label:'Situação', type:'select', value: d && d.feito ? 's' : 'n', options:[['n','Planejado'],['s','Feito']]},
+      {name:'obs', label:'Observação (ex.: CDB, Tesouro…)', value: d ? (d.obs || '') : '', required:false}],
+    validate: v => { const x = parseBRL(v.valor); return x === null || Number.isNaN(x) ? 'Informe o valor.' : ''; }});
+  if (!r) return;
+  const L = RO().destinos[k] = RO().destinos[k] || [];
+  if (r.__alt) RO().destinos[k] = L.filter(x => x !== d);
+  else { const dados = {tipo:r.tipo, valor:round2(parseBRL(r.valor)), feito:r.feito === 's', obs:r.obs.trim()};
+    if (d) Object.assign(d, dados); else L.push(Object.assign({id:uid('ds')}, dados)); }
+  await save(); refresh(); toast('Salvo.');
+}
+
+function editarOrcado(k, refresh){
+  const v = valoresMes(k), {y} = parseYM(k);
+  const linhas = [
+    ...GRUPOS.map(g => ['rec:' + g.id, 'Receitas · ' + g.nome, v.rec[g.id].p]),
+    ...DESP_LINHAS.map(g => ['desp:' + g.id, g.nome, v.desp[g.id].p]),
+    ['desp:cartoes', 'Cartões (total, se não orçar por categoria)', v.desp.cartoes.p],
+    ...CATS_CARTAO.map(([c, nome]) => ['cat:' + c, 'Cartões · ' + nome, null])
+  ];
+  const mediaCat = c => { const ks = [1, 2, 3].map(i => addMonths(k, -i)).filter(x => x >= RD().inicio); const vals = ks.map(x => valoresMes(x).cats[c].r); return vals.length ? round2(vals.reduce((s, a) => s + a, 0) / vals.length) : null; };
+  const m = sheet(`
+    <h2>Orçado · ${ymLabel(k)}</h2>
+    <p class="muted small" style="margin-top:-4px">Em branco = sem orçamento. Se orçar categorias do cartão, o total do cartão vira a soma delas.</p>
+    <div class="row" style="margin:8px 0 12px"><button class="btn small-btn" type="button" id="fill">Preencher vazios com o previsto</button></div>
+    <form class="stack" id="fO">
+      ${linhas.map(([id, nome, prev]) => `<label class="orc-in"><span>${esc(nome)}${prev ? `<small class="muted"> · previsto ${n0(prev)}</small>` : ''}</span><input type="text" inputmode="decimal" name="${id}" data-prev="${prev ?? (id.startsWith('cat:') ? mediaCat(id.slice(4)) ?? '' : '')}" value="${orcadoDe(k, id) === null ? '' : fmtNum(orcadoDe(k, id), 0)}"></label>`).join('')}
+      <label class="chk" style="margin-top:6px"><input type="checkbox" name="prop"> Copiar para os meses seguintes de ${y}</label>
+      <div class="error" data-err></div>
+      <div class="actions"><button class="btn" type="button" id="cancel">Cancelar</button><button class="btn primary" type="submit">Salvar</button></div>
+    </form>
+    <div class="note warn" style="margin-top:14px">${RO().original[y] ? `Orçamento de ${y} aprovado em ${fmtDate(RO().original[y].em)}. As mudanças agora contam como revisão; o original fica guardado para comparar.` : `Quando o orçamento de ${y} estiver pronto, aprove-o para guardar a versão original e comparar nas revisões trimestrais.`}
+      ${RO().original[y] ? '' : `<div class="row" style="margin-top:8px"><button class="btn small-btn" type="button" id="aprovar">Aprovar orçamento de ${y}</button></div>`}</div>`);
+  m.querySelector('#cancel').addEventListener('click', closeModal);
+  m.querySelector('#fill').addEventListener('click', () => m.querySelectorAll('#fO input[type=text]').forEach(i => { if (!i.value && i.dataset.prev) i.value = fmtNum(Number(i.dataset.prev), 0); }));
+  m.querySelector('#aprovar')?.addEventListener('click', async () => {
+    const snap = {}; mesesAno(y).forEach(mk => { if (RO().orcado[mk]) snap[mk] = Object.assign({}, RO().orcado[mk]); });
+    RO().original[y] = {em:new Date().toISOString(), orcado:snap}; await save(); closeModal(); refresh(); toast(`Orçamento de ${y} aprovado.`);
+  });
+  m.querySelector('#fO').addEventListener('submit', async e => {
+    e.preventDefault(); const vals = {};
+    for (const i of e.target.querySelectorAll('input[type=text]')) {
+      const x = parseBRL(i.value); if (Number.isNaN(x)) { e.target.querySelector('[data-err]').textContent = 'Valor inválido em ' + i.name; return; }
+      if (x !== null) vals[i.name] = round2(x);
+    }
+    const alvo = e.target.prop.checked ? mesesAno(y).filter(mk => mk >= k) : [k];
+    alvo.forEach(mk => { RO().orcado[mk] = Object.assign({}, vals); });
+    closeModal(); await save(); refresh(); toast('Orçado salvo.');
+  });
+}
+
+function renderOrcPeriodo(body, tipo){
+  const minY = parseYM(RD().inicio).y;
+  const ks = (tipo === 'tri' ? mesesTri(orcTri.y, orcTri.q) : mesesAno(orcAno)).filter(k => k >= RD().inicio);
+  const titulo = tipo === 'tri' ? `${orcTri.q}º trimestre de ${orcTri.y}` : String(orcAno);
+  const y = tipo === 'tri' ? orcTri.y : orcAno;
+  if (!ks.length) { body.innerHTML = `<div class="mnav"><button class="icon-ghost" id="pPrev" disabled>‹</button><div class="mtitle">${titulo}</div><button class="icon-ghost" id="pNext">›</button></div><div class="empty">Sem meses neste período.</div>`;
+    body.querySelector('#pNext').addEventListener('click', () => { move(1); }); return; }
+  const v = somarValores(ks), meses = ks.map(k => ({k, v:valoresMes(k)}));
+  const orig = RO().original[y];
+  let origRes = null;
+  if (orig) { origRes = 0; for (const k of ks) { const o = orig.orcado[k] || {}; const rec = GRUPOS.reduce((s, g) => s + (o['rec:' + g.id] || 0), 0);
+    const cats = CATS_CARTAO.reduce((s, [c]) => s + (o['cat:' + c] || 0), 0);
+    const desp = DESP_LINHAS.reduce((s, g) => s + (o['desp:' + g.id] || 0), 0) + (cats || o['desp:cartoes'] || 0); origRes += rec - desp; } }
+  const max = Math.max(1, ...meses.map(x => Math.abs(x.v.caixa.p || 0)), ...meses.map(x => Math.abs(x.v.caixa.r || 0)));
+  body.innerHTML = `
+    <div class="mnav"><button class="icon-ghost" id="pPrev" ${(tipo === 'tri' ? (orcTri.y < minY || (orcTri.y === minY && mesesTri(orcTri.y, orcTri.q)[2] <= RD().inicio)) : orcAno <= minY) ? 'disabled' : ''} aria-label="Anterior">‹</button>
+      <div class="mtitle">${titulo}</div><button class="icon-ghost" id="pNext" aria-label="Próximo">›</button></div>
+    <section class="card" style="padding:12px 8px">${tabelaOrc(v)}
+      ${origRes !== null ? `<p class="small" style="margin:10px 4px 0">Resultado no orçamento original: <b>${fmtBRL(round2(origRes))}</b> · revisado: <b>${fmtBRL(v.caixa.o)}</b></p>` : ''}</section>
+    <section class="card">
+      <h2>Resultado de caixa por mês</h2>
+      <div class="legend"><span><i style="background:var(--muted)"></i>Previsto</span><span><i style="background:var(--primary-2)"></i>Realizado</span></div>
+      <div class="rbars">${meses.map(x => `<div class="rb"><div class="rb-bars">
+        <i style="height:${(Math.abs(x.v.caixa.p || 0) / max * 100).toFixed(1)}%;background:${(x.v.caixa.p || 0) < 0 ? 'var(--danger)' : 'var(--muted)'}"></i>
+        <i style="height:${(Math.abs(x.v.caixa.r || 0) / max * 100).toFixed(1)}%;background:${(x.v.caixa.r || 0) < 0 ? 'var(--danger)' : 'var(--primary-2)'}"></i></div>
+        <span>${MESES_C[parseYM(x.k).m - 1]}</span></div>`).join('')}</div>
+      <div class="mini" style="margin-top:10px">${meses.map(x => `<div><span>${ymLabel(x.k)}</span><span>${fmtBRL(x.v.totRec.r ? x.v.caixa.r : x.v.caixa.p)}${x.v.totRec.r ? '' : ' (prev.)'}</span></div>`).join('')}</div>
+    </section>`;
+  function move(d){
+    if (tipo === 'tri') { let {y, q} = orcTri; q += d; if (q > 4) { q = 1; y++; } if (q < 1) { q = 4; y--; } orcTri = {y, q}; } else orcAno += d;
+    renderOrcPeriodo(body, tipo);
+  }
+  body.querySelector('#pPrev').addEventListener('click', () => move(-1));
+  body.querySelector('#pNext').addEventListener('click', () => move(1));
+  body.querySelector('#tgCats')?.addEventListener('click', () => { abrirCats = !abrirCats; renderOrcPeriodo(body, tipo); });
+}
+
+/* ---------- cartão da tela inicial ---------- */
+function cardResultadoInicio(){
+  const k = mesVigente(), v = valoresMes(k);
+  return `<section class="card">
+    <div class="g-head"><h2>Resultado de ${MESES[parseYM(k).m - 1]}</h2><button class="link" id="goOrc">Orçamento</button></div>
+    <div class="sum-grid" style="margin-top:6px">
+      <div><div class="sum-l">Receitas</div><div class="sum-v">${fmtBRL(v.totRec.p)}</div></div>
+      <div><div class="sum-l">Despesas</div><div class="sum-v">${fmtBRL(v.totDesp.p)}</div></div>
+      <div><div class="sum-l">Sobra prevista</div><div class="sum-v ${v.caixa.p < 0 ? 'bad-t' : 'ok-t'}">${fmtBRL(v.caixa.p)}</div></div>
+    </div>
+    <p class="small muted" style="margin:8px 0 0">Resultado patrimonial previsto: ${fmtBRL(v.patr.p)} (inclui ${fmtBRL(round2(v.patr.p - v.caixa.p))} de amortização da casa).</p>
+  </section>`;
+}
+
+/* =====================================================================
+   PAINEL DE RECEITAS — indicadores, composição, calendário, previsão de
+   12 meses, FIIs por segmento, previsto × realizado, renda passiva e meta,
+   rendimento por cota, custo dos imóveis vagos.
+   ===================================================================== */
+const COR_G = {empresas:'#257de0', imoveis:'#f47230', fiis:'#00b894'};
+const PASSIVOS = ['imoveis', 'fiis'];
+
+function rendaGrupoMes(k, g){ return round2(RC().fontes.filter(f => f.grupo === g).reduce((s, f) => s + (efetivo(f, k) || 0), 0)); }
+function rendaPassivaMes(k){ return round2(PASSIVOS.reduce((s, g) => s + rendaGrupoMes(k, g), 0)); }
+function mediaPassiva(){
+  const k = mesVigente(), ini = RC().inicio, hist = monthsBetween(ini, k) + 1;
+  const ks = hist >= 12 ? Array.from({length:12}, (_, i) => addMonths(k, -i)) : Array.from({length:12}, (_, i) => addMonths(k, i));
+  return {valor: round2(ks.reduce((s, x) => s + rendaPassivaMes(x), 0) / 12), base: hist >= 12 ? 'últimos 12 meses' : 'próximos 12 meses (previsão)'};
+}
+
+function barsSVG(series, labels, opts = {}){
+  const W = 340, H = opts.h || 130, n = labels.length, gap = 4, bw = (W - gap * (n - 1)) / n;
+  const tot = labels.map((_, i) => series.reduce((s, se) => s + Math.max(0, se.data[i] || 0), 0));
+  const max = Math.max(1, ...tot, opts.linha || 0);
+  let out = `<svg viewBox="0 0 ${W} ${H + 16}" class="chart" role="img" aria-label="${esc(opts.label || 'Gráfico')}">`;
+  labels.forEach((lb, i) => {
+    let y = H; const x = i * (bw + gap);
+    series.forEach(se => { const h = Math.max(0, se.data[i] || 0) / max * H; if (h > 0) { y -= h; out += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0, h - 1).toFixed(1)}" rx="2" fill="${se.cor}"><title>${esc(se.nome)} ${esc(lb)}: ${fmtBRL(se.data[i])}</title></rect>`; } });
+    out += `<text x="${(x + bw / 2).toFixed(1)}" y="${H + 12}" class="ax" text-anchor="middle">${esc(lb)}</text>`;
+  });
+  if (opts.linha) { const ly = H - opts.linha / max * H; out += `<line x1="0" x2="${W}" y1="${ly.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="var(--danger)" stroke-dasharray="4 3"/><text x="${W}" y="${(ly - 3).toFixed(1)}" class="ax" text-anchor="end">meta</text>`; }
+  return out + '</svg>';
+}
+function pairBarsSVG(pares, labels){
+  const W = 340, H = 110, n = labels.length, gap = 8, bw = (W - gap * (n - 1)) / n / 2;
+  const max = Math.max(1, ...pares.flat().map(v => v || 0));
+  let out = `<svg viewBox="0 0 ${W} ${H + 16}" class="chart" role="img" aria-label="Previsto e realizado por mês">`;
+  labels.forEach((lb, i) => { const x = i * (bw * 2 + gap);
+    [[pares[i][0], 'var(--muted)'], [pares[i][1], 'var(--primary-2)']].forEach(([v, c], j) => { const h = (v || 0) / max * H; out += `<rect x="${(x + j * bw).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${(bw - 1).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${c}"><title>${j ? 'Realizado' : 'Previsto'} ${esc(lb)}: ${fmtBRL(v)}</title></rect>`; });
+    out += `<text x="${(x + bw).toFixed(1)}" y="${H + 12}" class="ax" text-anchor="middle">${esc(lb)}</text>`; });
+  return out + '</svg>';
+}
+function lineSVG(vals, labels, meta){
+  const W = 340, H = 110, n = vals.length, max = Math.max(1, meta || 0, ...vals) * 1.1;
+  const x = i => n === 1 ? W / 2 : i / (n - 1) * (W - 20) + 10, y = v => H - v / max * H;
+  let out = `<svg viewBox="0 0 ${W} ${H + 16}" class="chart" role="img" aria-label="Renda passiva por mês">`;
+  if (meta) out += `<line x1="0" x2="${W}" y1="${y(meta).toFixed(1)}" y2="${y(meta).toFixed(1)}" stroke="var(--danger)" stroke-dasharray="4 3"/><text x="${W}" y="${(y(meta) - 3).toFixed(1)}" class="ax" text-anchor="end">meta ${fmtNum(meta / 1000, 0)} mil</text>`;
+  if (n > 1) out += `<polyline points="${vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round"/>`;
+  vals.forEach((v, i) => { out += `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="#00b894" stroke="var(--surface)" stroke-width="2"><title>${esc(labels[i])}: ${fmtBRL(v)}</title></circle>`; });
+  labels.forEach((lb, i) => { if (n <= 12 || i % 2 === 0) out += `<text x="${x(i).toFixed(1)}" y="${H + 12}" class="ax" text-anchor="middle">${esc(lb)}</text>`; });
+  return out + '</svg>';
+}
+const legenda = itens => `<div class="legend">${itens.map(([nome, cor]) => `<span><i style="background:${cor}"></i>${esc(nome)}</span>`).join('')}</div>`;
+
+function renderRecPainel(body){
+  const k = mesVigente(), itens = itensMes(k), r = resumo(itens);
+  const meta = RO().meta || {valor:15000, ate:'2027-12'}, mp = mediaPassiva();
+  const porG = Object.fromEntries(GRUPOS.map(g => [g.id, round2(itens.filter(i => i.f.grupo === g.id).reduce((s, i) => s + (i.valor || 0), 0))]));
+  const passivo = PASSIVOS.reduce((s, g) => s + porG[g], 0);
+  // calendário
+  const dias = {}; itens.forEach(it => { const d = it.real ? it.real.data : it.prevData; (dias[d] = dias[d] || []).push(it); });
+  const cal = Object.entries(dias).sort();
+  // próximos 12 meses
+  const prox = Array.from({length:12}, (_, i) => addMonths(k, i + 1));
+  // FIIs por segmento
+  const seg = {}; itens.filter(i => i.f.grupo === 'fiis').forEach(i => { const s = fiiOf(i.f).segmento; seg[s] = (seg[s] || 0) + (i.valor || 0); });
+  const segs = Object.entries(seg).sort((a, b) => b[1] - a[1]);
+  // histórico
+  const hist = []; for (let x = RC().inicio; x <= k; x = addMonths(x, 1)) hist.push(x);
+  const pares = hist.slice(-6).map(x => { const it = itensMes(x); return [round2(it.reduce((s, i) => s + (i.prevValor || 0), 0)), round2(it.reduce((s, i) => s + (i.real ? i.real.valor : 0), 0))]; });
+  const linhaK = Array.from({length:Math.min(hist.length + 11, 24)}, (_, i) => addMonths(RC().inicio, i));
+  // rendimento por cota
+  const ultimos = Array.from({length:4}, (_, i) => addMonths(k, i - 3)).filter(x => x >= addMonths(RC().inicio, -1));
+  const fiisAtivos = RC().fontes.filter(f => f.grupo === 'fiis' && fonteAtiva(f, k));
+  // imóveis vagos e custo
+  const vagos = RC().imoveis.filter(i => i.situacao === 'vago');
+  const custoImv = RD().fontes.filter(f => f.grupo === 'imoveis' && fonteDAtiva(f, k));
+  const custo = round2(custoImv.reduce((s, f) => s + (prevValorD(f, k) || 0), 0));
+  const pct = Math.min(100, mp.valor / meta.valor * 100);
+
+  body.innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><div class="sum-l">Renda de ${MESES[parseYM(k).m - 1]}</div><div class="kpi-v">${fmtBRL(r.total)}</div><div class="small ok-t">${r.total ? fmtNum(r.recebido / r.total * 100, 0) : 0}% recebido</div></div>
+      <div class="kpi"><div class="sum-l">Renda passiva no mês</div><div class="kpi-v">${r.total ? fmtNum(passivo / r.total * 100, 1) : '0'}%</div><div class="small muted">${fmtBRL(passivo)}</div></div>
+    </div>
+    <section class="card">
+      <div class="g-head"><h2>Meta de renda passiva</h2><button class="link" id="mEdit">Alterar</button></div>
+      <div class="sum-grid" style="grid-template-columns:repeat(2,1fr)">
+        <div><div class="sum-l">Média mensal</div><div class="sum-v">${fmtBRL(mp.valor)}</div></div>
+        <div><div class="sum-l">Meta até ${MESES_C[parseYM(meta.ate).m - 1]}/${parseYM(meta.ate).y}</div><div class="sum-v">${fmtBRL(meta.valor)}</div></div>
+      </div>
+      <div class="bar"><span style="width:${pct.toFixed(1)}%;background:#00b894"></span></div>
+      <p class="small muted" style="margin:8px 0 0">${fmtNum(pct, 0)}% da meta · média dos ${mp.base}, com o aluguel anual diluído. Faltam ${fmtBRL(Math.max(0, round2(meta.valor - mp.valor)))} por mês.</p>
+    </section>
+    <section class="card">
+      <h2>De onde vem a renda</h2>
+      <div class="stack-bar">${GRUPOS.map(g => porG[g.id] ? `<i style="width:${(porG[g.id] / r.total * 100).toFixed(2)}%;background:${COR_G[g.id]}"></i>` : '').join('')}</div>
+      ${legenda(GRUPOS.map(g => [`${g.nome} ${r.total ? fmtNum(porG[g.id] / r.total * 100, 1) : 0}%`, COR_G[g.id]]))}
+    </section>
+    <section class="card">
+      <h2>Calendário de ${MESES[parseYM(k).m - 1]}</h2>
+      <div class="mini" style="margin-top:8px">${cal.map(([d, its]) => `<div><span><b>${d.slice(8)}</b> · ${esc(its.map(i => i.f.nome).slice(0, 2).join(', '))}${its.length > 2 ? ` +${its.length - 2}` : ''} ${its.every(i => i.real) ? '<span class="ok-t">✓</span>' : ''}</span><span>${fmtNum(its.reduce((s, i) => s + (i.valor || 0), 0))}</span></div>`).join('')}</div>
+    </section>
+    <section class="card">
+      <h2>Próximos 12 meses (previsão)</h2>
+      ${legenda(GRUPOS.map(g => [g.nome, COR_G[g.id]]))}
+      ${barsSVG(GRUPOS.map(g => ({nome:g.nome, cor:COR_G[g.id], data:prox.map(x => rendaGrupoMes(x, g.id))})), prox.map(x => MESES_C[parseYM(x).m - 1].slice(0, 1).toUpperCase()), {label:'Receita prevista nos próximos 12 meses'})}
+      <p class="small muted" style="margin:4px 0 0">Total previsto: ${fmtBRL(round2(prox.reduce((s, x) => s + GRUPOS.reduce((a, g) => a + rendaGrupoMes(x, g.id), 0), 0)))}. Receitas com valor a definir não entram.</p>
+    </section>
+    <section class="card">
+      <h2>Renda passiva por mês</h2>
+      ${lineSVG(linhaK.map(rendaPassivaMes), linhaK.map(x => MESES_C[parseYM(x).m - 1].slice(0, 1).toUpperCase()), meta.valor)}
+      <p class="small muted" style="margin:4px 0 0">Imóveis + FIIs, recebido ou previsto. O pico de abril é o aluguel anual.</p>
+    </section>
+    <section class="card">
+      <h2>Previsto × realizado</h2>
+      ${hist.length > 1 ? legenda([['Previsto', 'var(--muted)'], ['Realizado', 'var(--primary-2)']]) + pairBarsSVG(pares, hist.slice(-6).map(x => MESES_C[parseYM(x).m - 1])) : '<p class="small muted">Este gráfico se completa conforme os meses forem registrados.</p>'}
+      ${hist.length === 1 ? `<div class="mini">${(() => { const [p, rr] = pares[0]; return `<div><span>Previsto em ${MESES[parseYM(k).m - 1]}</span><span>${fmtBRL(p)}</span></div><div><span>Realizado até agora</span><span>${fmtBRL(rr)}</span></div>`; })()}</div>` : ''}
+    </section>
+    ${segs.length ? `<section class="card">
+      <div class="g-head"><h2>FIIs por segmento</h2><div class="g-tot">${fmtBRL(porG.fiis)}</div></div>
+      ${segs.map(([s, v]) => `<div class="hbar"><span class="hb-l">${esc(s)}</span><span class="hb-b"><i style="width:${(v / segs[0][1] * 100).toFixed(1)}%;background:#00b894"></i></span><span class="hb-v">${fmtNum(v, 0)}</span></div>`).join('')}
+    </section>
+    <section class="card" style="padding:12px 8px">
+      <h2 style="margin:0 8px 6px">Rendimento por cota (R$)</h2>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>FII</th>${ultimos.map(x => `<th>${MESES_C[parseYM(x).m - 1]}</th>`).join('')}</tr></thead>
+        <tbody>${fiisAtivos.map(f => `<tr><td>${esc(f.nome)}</td>${ultimos.map((x, i) => { const v = porCotaEfetivo(f, x), ant = i ? porCotaEfetivo(f, ultimos[i - 1]) : null;
+          const cls = v !== null && ant !== null ? (v > ant + 1e-6 ? 'ok-t' : v < ant - 1e-6 ? 'bad-t' : '') : '';
+          return `<td class="${cls}">${v === null ? '—' : fmtNum(v, 2)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="small muted" style="margin:8px 8px 0">Verde subiu e vermelho caiu em relação ao mês anterior. Meses futuros repetem o último valor.</p>
+    </section>` : ''}
+    <section class="card">
+      <h2>Imóveis vagos</h2>
+      ${vagos.length ? `<div class="mini" style="margin-top:6px">${vagos.map(i => { const fs = custoImv.filter(f => f.imovel === i.id);
+        return `<div><span>${esc(i.nome)}</span><span>${fs.length ? fmtBRL(round2(fs.reduce((s, f) => s + (prevValorD(f, k) || 0), 0))) + '/mês' : '—'}</span></div>`; }).join('')}</div>` : '<p class="small muted">Nenhum imóvel vago.</p>'}
+      <p class="small muted" style="margin:8px 0 0">Custo das despesas ligadas aos imóveis de renda em ${MESES[parseYM(k).m - 1]}: ${fmtBRL(custo)}. Vincule condomínios e IPTU a cada imóvel nos cadastros para ver o custo de cada vago.</p>
+    </section>`;
+  body.querySelector('#mEdit').addEventListener('click', async () => {
+    const res = await modal({title:'Meta de renda passiva', confirm:'Salvar', fields:[
+      {name:'valor', label:'Renda passiva mensal (média de 12 meses)', value:fmtNum(meta.valor, 0), inputmode:'decimal'},
+      {name:'ate', label:'Até', type:'month', value:meta.ate}],
+      validate: v => { const x = parseBRL(v.valor); return !x || Number.isNaN(x) ? 'Informe o valor.' : !v.ate ? 'Informe o mês.' : ''; }});
+    if (!res) return; RO().meta = {valor:round2(parseBRL(res.valor)), ate:res.ate}; await save(); renderRecPainel(body);
+  });
+}
+
+
+/* ---------- pacote de dados ---------- */
+async function importarPacote(){
+  const file = await pickFile(); if (!file) return;
+  let pac;
+  try { pac = JSON.parse(await file.text()); if (pac.formato !== 'patrimonio-pacote') throw 0; }
+  catch(e){ toast('Esse arquivo não é um pacote de dados do Patrimônio.'); return; }
+  const nomes = {receitas:'Receitas', despesas:'Despesas', orcamento:'Orçamento'};
+  const vazio = {receitas: () => !RC().fontes.length, despesas: () => !RD().fontes.length, orcamento: () => !Object.keys(RO().orcado).length && !Object.keys(RO().destinos).length};
+  const feitos = [];
+  for (const mod of Object.keys(nomes)) {
+    if (!pac.modulos || !pac.modulos[mod]) continue;
+    if (!vazio[mod]()) {
+      const r = await modal({title:`${nomes[mod]} já existe`, cancel:'', confirm:'Manter o atual', alt:'Substituir pelo pacote',
+        html:`<p class="muted small">O app já tem dados de ${nomes[mod].toLowerCase()}. Substituir apaga o que foi lançado nesse módulo.</p>`});
+      if (!r || !r.__alt) continue;
+    }
+    S.data.modules[mod] = pac.modulos[mod]; feitos.push(nomes[mod]);
+  }
+  if (!feitos.length) { toast('Nada foi importado.'); return; }
+  await save(); go('inicio'); toast('Importado: ' + feitos.join(', ') + '. Pode apagar o arquivo do aparelho.');
+}
+
+/* ---------- início ---------- */
+(async function boot(){
+  if (!window.crypto || !crypto.subtle) {
+    app.innerHTML = `<main class="center"><div class="card auth"><h1>Navegador incompatível</h1>
+      <p class="muted">Este navegador não oferece a criptografia necessária. Abra o arquivo no Chrome, Edge, Safari ou Firefox atualizados.</p></div></main>`;
+    return;
+  }
+  try { await Store.init(); }
+  catch(e){
+    app.innerHTML = `<main class="center"><div class="card auth"><h1>Armazenamento bloqueado</h1>
+      <p class="muted">O navegador não permite guardar dados aqui (talvez esteja em modo anônimo). Abra em uma janela normal.</p></div></main>`;
+    return;
+  }
+  await Drive.loadMeta();
+  const env = await Store.get(VAULT_KEY);
+  env ? renderUnlock() : renderSetup();
+})();
+</script>
+</body>
+</html>
