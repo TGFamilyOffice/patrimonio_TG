@@ -204,7 +204,7 @@ h3.sub{font-size:.95rem;margin:0}
    - Bloqueio automático, troca de senha, backup criptografado (exportar/importar)
    ===================================================================== */
 
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.6.0';
 const GOOGLE_CLIENT_ID = '354365056021-di2pv01q5mnv95sphb89pa1urm9cfg5e.apps.googleusercontent.com';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const DRIVE_FILE_NAME = 'Patrimonio_TG - cofre criptografado.json';
@@ -313,6 +313,7 @@ function migrate(data){
   if (!data.modules.receitas) data.modules.receitas = seedReceitas();
   if (!data.modules.despesas) data.modules.despesas = emptyDespesas();
   if (!data.modules.orcamento) data.modules.orcamento = emptyOrcamento();
+  if (!data.modules.investimentos) data.modules.investimentos = emptyInvestimentos();
   data.schema = SCHEMA;
   return data;
 }
@@ -770,6 +771,7 @@ function renderShell(){
       <button role="tab" data-tab="receitas">Receitas</button>
       <button role="tab" data-tab="despesas">Despesas</button>
       <button role="tab" data-tab="orcamento">Orçamento</button>
+      <button role="tab" data-tab="investimentos">Investimentos</button>
       <button role="tab" data-tab="ajustes">Ajustes</button>
     </nav>
     <main class="content"><div id="driveBanner" class="banner hidden"></div><div id="view"></div></main>`;
@@ -785,7 +787,7 @@ async function go(tab){
   app.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   app.querySelector(`.tabs button[data-tab="${tab}"]`)?.scrollIntoView({inline:'nearest', block:'nearest'});
   const view = document.getElementById('view');
-  ({ajustes:renderAjustes, receitas:renderReceitas, despesas:renderDespesas, orcamento:renderOrcamento}[tab] || renderInicio)(view);
+  ({ajustes:renderAjustes, receitas:renderReceitas, despesas:renderDespesas, orcamento:renderOrcamento, investimentos:renderInvestimentos}[tab] || renderInicio)(view);
   window.scrollTo(0, 0);
 }
 
@@ -808,6 +810,7 @@ function renderInicio(view){
   view.innerHTML = `
     ${cardProximos7()}
     ${cardResultadoInicio()}
+    ${cardInvestInicio()}
     ${cardReceitasInicio()}
     ${cardDespesasInicio()}
     <section class="card">
@@ -850,6 +853,7 @@ function renderInicio(view){
     if (it.avulsa) editAvulsa(it.avulsa, it.k, () => go('inicio')); else editDespesa(it, () => go('inicio'));
   }));
   document.getElementById('goOrc')?.addEventListener('click', () => go('orcamento'));
+  document.getElementById('goInv')?.addEventListener('click', () => go('investimentos'));
 }
 
 function renderAjustes(view){
@@ -1723,7 +1727,7 @@ const REGRAS_PADRAO = [['LEROY MERLIN','casa'],['PERFUMARIA','cuidados'],['DROGA
   ['CLARO TV','assinaturas'],['ANTHROPIC','assinaturas'],['NETFLIX','assinaturas'],['SPOTIFY','assinaturas'],['EVENTIM','lazer'],
   ['MERCADOLIVRE','compras'],['MERCADO*MERCAD','compras'],['SHOPEE','compras'],['AMAZON','compras']];
 const CATS_AVULSA = [['manutencao','Móveis, equipamentos e manutenção da casa'],['medicamentos','Medicamentos'],['amortizacao','Amortização do financiamento'],
-  ['ferias','Férias e 13º'],['impostos','Impostos e taxas'],['outros','Outros']];
+  ['ferias','Férias e 13º'],['educacao','Educação'],['impostos','Impostos e taxas'],['outros','Outros']];
 const pessoaAbate = () => ((RD().pessoas || []).find(p => p.abate) || {}).nome || null;
 function apelido(raw){
   const r = (raw || '').toUpperCase();
@@ -2398,6 +2402,11 @@ function cardDespesasInicio(){
 function emptyOrcamento(){ return {v:1, orcado:{}, original:{}, destinos:{}, meta:{valor:15000, ate:'2027-12'}}; }
 const RO = () => S.data.modules.orcamento;
 const TIPOS_DESTINO = [['investimentos','Investimentos'],['reserva','Reserva de emergência'],['conta','Fica em conta'],['outros','Outros']];
+function opcoesDestino(){
+  const ps = (S.data.modules.investimentos ? RI().posicoes : []).map(p => ['pos:' + p.id, p.nome + (p.caixinha ? ' · ' + ((RI().caixinhas.find(c => c.id === p.caixinha) || {}).nome || '') : '')]);
+  return [...ps, ['conta','Fica em conta'], ['outros','Outros']];
+}
+function nomeDestino(t){ const o = opcoesDestino().concat(TIPOS_DESTINO).find(x => x[0] === t); return o ? o[1] : t; }
 const DESP_LINHAS = GRUPOS_D.filter(g => g.id !== 'cartoes');
 
 function orcadoDe(k, id){ const o = (RO().orcado[k] || {})[id]; return o === undefined ? null : o; }
@@ -2494,7 +2503,7 @@ function tabelaOrc(v){
 
 function renderOrcMes(body){
   const k = orcMes, v = valoresMes(k), dest = RO().destinos[k] || [];
-  const destTot = round2(dest.reduce((s, d) => s + d.valor, 0));
+  const destTot = round2(dest.reduce((s, d) => s + (d.valor || 0), 0));
   const sobra = v.caixa.r !== null && v.totRec.r ? v.caixa.r : v.caixa.p;
   body.innerHTML = `
     ${mnavHTML(k, 'oPrev', 'oNext', RD().inicio)}
@@ -2503,7 +2512,7 @@ function renderOrcMes(body){
     <section class="card">
       <div class="g-head"><h2>Destino da sobra</h2><div class="g-tot">${fmtBRL(sobra)}</div></div>
       <p class="small muted" style="margin:0 0 8px">${v.totRec.r ? 'Sobra pelo realizado até agora.' : 'Sobra prevista.'} Destinado ${fmtBRL(destTot)} · falta destinar ${fmtBRL(round2((sobra || 0) - destTot))}.</p>
-      ${dest.length ? `<div class="list">${dest.map(d => `<button class="item" data-d="${esc(d.id)}"><div class="i-main"><div class="i-name">${esc((TIPOS_DESTINO.find(t => t[0] === d.tipo) || [, d.tipo])[1])}</div><div class="i-sub">${esc(d.obs || '')}${d.feito ? ' · feito' : ' · planejado'}</div></div><div class="i-right"><div class="i-val">${fmtBRL(d.valor)}</div></div></button>`).join('')}</div>` : ''}
+      ${dest.length ? `<div class="list">${dest.map(d => `<button class="item" data-d="${esc(d.id)}"><div class="i-main"><div class="i-name">${esc(nomeDestino(d.tipo))}</div><div class="i-sub">${esc(d.obs || '')}${d.feito ? ' · feito' : ' · planejado'}</div></div><div class="i-right"><div class="i-val ${d.valor == null ? 'muted' : ''}">${d.valor == null ? 'a definir' : fmtBRL(d.valor)}</div></div></button>`).join('')}</div>` : ''}
       <div class="row" style="margin-top:10px"><button class="btn" id="addDest">+ Destino</button></div>
       <p class="small muted" style="margin:10px 0 0">Amortização extra da casa entra como despesa avulsa e já aparece no resultado patrimonial.</p>
     </section>`;
@@ -2518,15 +2527,16 @@ function renderOrcMes(body){
 async function editDestino(k, d, refresh){
   const r = await modal({title: d ? 'Destino da sobra' : 'Novo destino', confirm:'Salvar', alt: d ? 'Excluir' : '',
     fields:[
-      {name:'tipo', label:'Para onde', type:'select', value: d ? d.tipo : 'investimentos', options:TIPOS_DESTINO},
-      {name:'valor', label:'Valor', value: d ? fmtNum(d.valor) : '', inputmode:'decimal'},
+      {name:'tipo', label:'Para onde', type:'select', value: d ? d.tipo : (opcoesDestino()[0] || [''])[0], options:opcoesDestino()},
+      {name:'valor', label:'Valor (em branco = a definir)', value: d && d.valor != null ? fmtNum(d.valor) : '', inputmode:'decimal', required:false},
       {name:'feito', label:'Situação', type:'select', value: d && d.feito ? 's' : 'n', options:[['n','Planejado'],['s','Feito']]},
-      {name:'obs', label:'Observação (ex.: CDB, Tesouro…)', value: d ? (d.obs || '') : '', required:false}],
-    validate: v => { const x = parseBRL(v.valor); return x === null || Number.isNaN(x) ? 'Informe o valor.' : ''; }});
+      {name:'data', label:'Data (se feito)', type:'date', value: d && d.data ? d.data : todayISO(), required:false},
+      {name:'obs', label:'Observação', value: d ? (d.obs || '') : '', required:false}],
+    validate: v => { const x = parseBRL(v.valor); return Number.isNaN(x) ? 'Valor inválido.' : (v.feito === 's' && !x) ? 'Para marcar como feito, informe o valor.' : ''; }});
   if (!r) return;
   const L = RO().destinos[k] = RO().destinos[k] || [];
   if (r.__alt) RO().destinos[k] = L.filter(x => x !== d);
-  else { const dados = {tipo:r.tipo, valor:round2(parseBRL(r.valor)), feito:r.feito === 's', obs:r.obs.trim()};
+  else { const x = parseBRL(r.valor); const dados = {tipo:r.tipo, valor: x === null ? null : round2(x), feito:r.feito === 's', data: r.feito === 's' ? (r.data || todayISO()) : undefined, obs:r.obs.trim()};
     if (d) Object.assign(d, dados); else L.push(Object.assign({id:uid('ds')}, dados)); }
   await save(); refresh(); toast('Salvo.');
 }
@@ -2870,15 +2880,287 @@ async function renderBioCard(card){
   card.querySelector('#bioOff')?.addEventListener('click', async () => { await Bio.remover(); toast('Biometria desativada neste aparelho.'); renderBioCard(card); });
 }
 
+/* =====================================================================
+   INVESTIMENTOS — posições, caixinhas com meta, FIIs (preço médio e
+   valor de mercado), comparação com o CDI e aportes ligados ao destino
+   da sobra. Dados em S.data.modules.investimentos.
+   ===================================================================== */
+function emptyInvestimentos(){ return {v:1, posicoes:[], caixinhas:[], fiiPos:{}, cdi:{}}; }
+const RI = () => S.data.modules.investimentos;
+const TIPOS_POS = [['rf','Renda fixa'],['previdencia','Previdência'],['acoes','Ações'],['outros','Outros']];
+const posOf = id => RI().posicoes.find(p => p.id === id) || null;
+
+// Aportes feitos pelo destino da sobra, ligados a uma posição
+function aportesDestino(pid){
+  const out = [];
+  for (const [k, L] of Object.entries(RO().destinos || {})) for (const d of L)
+    if (d.tipo === 'pos:' + pid && d.valor) out.push({data:d.data || k + '-28', valor:d.valor, desc:'Destino da sobra' + (d.obs ? ' · ' + d.obs : ''), origem:'destino', planejado: d.feito ? undefined : true});
+  return out;
+}
+function movimentosPos(p){
+  return [...(p.movimentos || []), ...aportesDestino(p.id)].sort((a, b) => a.data < b.data ? -1 : 1);
+}
+function saldoPos(p, ate = todayISO()){
+  return round2(p.saldo + movimentosPos(p).filter(m => m.data > p.saldoData && m.data <= ate && !m.planejado).reduce((s, m) => s + m.valor, 0));
+}
+function saldoPosProjetado(p){
+  return round2(saldoPos(p) + movimentosPos(p).filter(m => m.data > todayISO() || m.planejado).reduce((s, m) => s + m.valor, 0));
+}
+function saldoCaixinha(c, proj = false){ return round2(RI().posicoes.filter(p => p.caixinha === c.id).reduce((s, p) => s + (proj ? saldoPosProjetado(p) : saldoPos(p)), 0)); }
+
+// FIIs: cotas e segmento vêm das receitas; preços ficam aqui
+function fiisCarteira(){
+  return RC().fiis.filter(x => !x.encerrado).map(x => {
+    const P = RI().fiiPos[x.id] || {}, f = RC().fontes.find(fo => fo.fii === x.id);
+    const recebidos = f ? Object.entries(RC().lanc).reduce((s, [k, L]) => { const l = L[f.id]; return s + (l && l.real && l.real.data > (P.proventosData || '') ? l.real.valor : 0); }, 0) : 0;
+    const valor = P.preco != null ? round2(P.preco * x.cotas) : null, custo = P.precoMedio != null ? round2(P.precoMedio * x.cotas) : null;
+    const prov = round2((P.proventosBase || 0) + recebidos);
+    const mesAtual = f ? efetivo(f, mesVigente()) : null;
+    return {x, P, valor, custo, prov, res: valor !== null && custo !== null ? round2(valor - custo) : null,
+      resProv: valor !== null && custo !== null ? round2(valor - custo + prov) : null, yieldMes: valor && mesAtual ? mesAtual / valor * 100 : null};
+  });
+}
+
+function totaisInvest(){
+  const porTipo = {};
+  for (const p of RI().posicoes) porTipo[p.tipo] = round2((porTipo[p.tipo] || 0) + saldoPos(p));
+  const fiis = fiisCarteira(), vFii = round2(fiis.reduce((s, f) => s + (f.valor || 0), 0));
+  if (vFii) porTipo.fiis = vFii;
+  return {porTipo, total: round2(Object.values(porTipo).reduce((s, v) => s + v, 0)), fiis};
+}
+const NOME_TIPO = Object.assign(Object.fromEntries(TIPOS_POS), {fiis:'FIIs'});
+const COR_TIPO = {rf:'#257de0', previdencia:'#6a4ce2', fiis:'#00b894', acoes:'#f47230', outros:'#878787'};
+
+function pctCDI(p){
+  const ano = String(new Date().getFullYear()), r = (p.rendAno || {})[ano], cdi = (RI().cdi || {})[ano];
+  if (!r || r.pct == null || !cdi) return null;
+  return {pct:r.pct, cdi, rel: r.pct / cdi * 100};
+}
+
+/* ---------- interface ---------- */
+function renderInvestimentos(view){
+  const T = totaisInvest(), ano = String(new Date().getFullYear()), cdi = (RI().cdi || {})[ano];
+  const tipos = Object.entries(T.porTipo).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const grupos = TIPOS_POS.map(([t, n]) => [t, n, RI().posicoes.filter(p => p.tipo === t)]).filter(g => g[2].length);
+  const fiiTot = T.fiis.reduce((a, f) => ({v:a.v + (f.valor || 0), c:a.c + (f.custo || 0), p:a.p + f.prov}), {v:0, c:0, p:0});
+  view.innerHTML = `
+    <section class="card">
+      <div class="g-head"><h2>Total investido</h2><div class="g-tot">${fmtBRL(T.total)}</div></div>
+      <div class="stack-bar">${tipos.map(([t, v]) => `<i style="width:${(v / T.total * 100).toFixed(2)}%;background:${COR_TIPO[t] || '#878787'}"></i>`).join('')}</div>
+      ${legenda(tipos.map(([t, v]) => [`${NOME_TIPO[t] || t} ${fmtBRL(v)}`, COR_TIPO[t] || '#878787']))}
+    </section>
+
+    ${RI().caixinhas.map(c => {
+      const s = saldoCaixinha(c), sp = saldoCaixinha(c, true), pct = c.meta ? Math.min(100, Math.max(0, s / c.meta * 100)) : 0;
+      const falta = round2(Math.max(0, c.meta - s));
+      let ritmo = '';
+      if (c.prazo) { const m = Math.max(1, monthsBetween(mesVigente(), c.prazo)), f2 = round2(Math.max(0, c.meta - sp));
+        ritmo = f2 ? `Para chegar em ${MESES_C[parseYM(c.prazo).m - 1]}/${parseYM(c.prazo).y}: faltam ${fmtBRL(round2(f2 / m))} por mês além do planejado.` : 'Os aportes planejados no orçamento cobrem a meta.'; }
+      else if (c.aportePrevisto) { const n = Math.ceil(Math.max(0, c.meta - sp) / c.aportePrevisto); const fim = addMonths(mesVigente(), n); ritmo = `Com ${fmtBRL(c.aportePrevisto)} por mês, completa em ${n} ${n === 1 ? 'mês' : 'meses'} (${MESES_C[parseYM(fim).m - 1]}/${parseYM(fim).y}).`; }
+      else ritmo = 'Informe o aporte mensal previsto para estimar quando completa.';
+      return `<section class="card">
+        <div class="g-head"><h2>${esc(c.nome)}</h2><button class="link" data-cx="${esc(c.id)}">Editar</button></div>
+        <div class="sum-grid" style="grid-template-columns:repeat(2,1fr)">
+          <div><div class="sum-l">Saldo</div><div class="sum-v">${fmtBRL(s)}</div></div>
+          <div><div class="sum-l">Meta</div><div class="sum-v">${fmtBRL(c.meta)}</div></div>
+        </div>
+        <div class="bar"><span style="width:${pct.toFixed(1)}%"></span></div>
+        <p class="small muted" style="margin:8px 0 0">${fmtNum(pct, 0)}% · faltam ${fmtBRL(falta)}.${sp !== s ? ` Com as movimentações previstas: ${fmtBRL(sp)}.` : ''} ${ritmo}</p>
+        ${c.obs ? `<p class="small muted" style="margin:4px 0 0">${esc(c.obs)}</p>` : ''}
+      </section>`; }).join('')}
+
+    ${grupos.map(([t, n, ps]) => `<section class="card group">
+      <div class="g-head"><h2>${n}</h2><div class="g-tot">${fmtBRL(round2(ps.reduce((s, p) => s + saldoPos(p), 0)))}</div></div>
+      <div class="list">${ps.map(p => { const c = pctCDI(p), r = (p.rendAno || {})[ano];
+        return `<button class="item" data-pos="${esc(p.id)}">
+          <div class="i-main"><div class="i-name">${esc(p.nome)}</div>
+            <div class="i-sub">${[p.titular, p.subtipo, p.tabela ? 'tabela ' + p.tabela : '', p.caixinha ? (RI().caixinhas.find(x => x.id === p.caixinha) || {}).nome : ''].filter(Boolean).map(esc).join(' · ')}</div>
+            <div class="i-extra">${r ? `<span>${ano}: ${fmtNum(r.pct, 2)}%</span>` : ''}${c ? `<span class="${c.rel >= 100 ? 'up' : 'down'}">${fmtNum(c.rel, 0)}% do CDI</span>` : ''}<span>saldo de ${fmtDM(p.saldoData)}</span></div></div>
+          <div class="i-right"><div class="i-val">${fmtBRL(saldoPos(p))}</div>${p.aRevisar ? '<span class="pill warn">a atualizar</span>' : ''}</div>
+        </button>`; }).join('')}</div>
+    </section>`).join('')}
+
+    ${T.fiis.length ? `<section class="card group">
+      <div class="g-head"><h2>FIIs</h2><div class="g-tot">${fmtBRL(round2(fiiTot.v))}</div></div>
+      <p class="small muted" style="margin:0 0 6px">Custo ${fmtBRL(round2(fiiTot.c))} · preço ${fmtBRL(round2(fiiTot.v - fiiTot.c))} · com proventos <b class="${fiiTot.v - fiiTot.c + fiiTot.p >= 0 ? 'ok-t' : 'bad-t'}">${fmtBRL(round2(fiiTot.v - fiiTot.c + fiiTot.p))}</b></p>
+      <div class="list">${T.fiis.sort((a, b) => (b.valor || 0) - (a.valor || 0)).map(f => `
+        <button class="item" data-fii="${esc(f.x.id)}">
+          <div class="i-main"><div class="i-name">${esc(f.x.ticker)}</div>
+            <div class="i-sub">${f.x.cotas.toLocaleString('pt-BR')} cotas · PM ${f.P.precoMedio != null ? fmtNum(f.P.precoMedio) : '—'} · atual ${f.P.preco != null ? fmtNum(f.P.preco) : '—'}</div>
+            <div class="i-extra"><span class="${f.res >= 0 ? 'up' : 'down'}">preço ${f.res === null ? '—' : fmtNum(f.res / f.custo * 100, 1) + '%'}</span><span class="${f.resProv >= 0 ? 'up' : 'down'}">c/ proventos ${f.resProv === null ? '—' : fmtNum(f.resProv / f.custo * 100, 1) + '%'}</span>${f.yieldMes ? `<span>${fmtNum(f.yieldMes, 2)}%/mês</span>` : ''}</div></div>
+          <div class="i-right"><div class="i-val">${fmtBRL(f.valor)}</div></div>
+        </button>`).join('')}</div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="precos">Atualizar preços</button></div>
+      <p class="small muted" style="margin:8px 0 0">Preços de ${fmtDM(T.fiis.map(f => f.P.precoData).filter(Boolean).sort().at(-1) || '')}. Proventos recebidos no app somam automaticamente.</p>
+    </section>` : ''}
+
+    <section class="card stack">
+      <div class="g-head"><h2>Referência do CDI</h2><button class="link" id="cdiEd">Alterar</button></div>
+      <p class="small muted" style="margin:0">CDI acumulado em ${ano}: ${cdi ? fmtNum(cdi, 2) + '%' : 'não informado'}. Serve para comparar o rendimento de cada aplicação.</p>
+      <div class="row"><button class="btn" id="addPos">+ Investimento</button><button class="btn" id="addCx">+ Caixinha</button></div>
+    </section>`;
+  const again = () => renderInvestimentos(view);
+  view.querySelectorAll('[data-cx]').forEach(b => b.addEventListener('click', () => editCaixinha(RI().caixinhas.find(c => c.id === b.dataset.cx), again)));
+  view.querySelectorAll('[data-pos]').forEach(b => b.addEventListener('click', () => verPosicao(posOf(b.dataset.pos), again)));
+  view.querySelectorAll('[data-fii]').forEach(b => b.addEventListener('click', () => editPrecoFii(b.dataset.fii, again)));
+  view.querySelector('#precos')?.addEventListener('click', () => atualizarPrecos(again));
+  view.querySelector('#addPos').addEventListener('click', () => editPosicao(null, again));
+  view.querySelector('#addCx').addEventListener('click', () => editCaixinha(null, again));
+  view.querySelector('#cdiEd').addEventListener('click', async () => {
+    const r = await modal({title:`CDI acumulado em ${ano}`, confirm:'Salvar', fields:[{name:'v', label:'CDI no ano (%)', value: cdi ? fmtNum(cdi, 2) : '', inputmode:'decimal'}],
+      validate: v => { const x = parseBRL(v.v); return x === null || Number.isNaN(x) ? 'Informe o percentual.' : ''; }});
+    if (!r) return; RI().cdi = RI().cdi || {}; RI().cdi[ano] = parseBRL(r.v); await save(); again();
+  });
+}
+
+function verPosicao(p, refresh){
+  const movs = movimentosPos(p), ano = String(new Date().getFullYear()), r = (p.rendAno || {})[ano], c = pctCDI(p);
+  const m = sheet(`
+    <h2>${esc(p.nome)}</h2>
+    <p class="muted small" style="margin-top:-4px">${[NOME_TIPO[p.tipo], p.subtipo, p.estrategia, p.titular, p.instituicao].filter(Boolean).map(esc).join(' · ')}</p>
+    <dl class="kv" style="margin:12px 0">
+      <dt>Saldo atual</dt><dd><b>${fmtBRL(saldoPos(p))}</b></dd>
+      <dt>Último saldo informado</dt><dd>${fmtBRL(p.saldo)} em ${fmtDM(p.saldoData)}</dd>
+      ${r ? `<dt>Rendimento ${ano}</dt><dd>${fmtBRL(r.valor)} (${fmtNum(r.pct, 2)}%)</dd>` : ''}
+      ${c ? `<dt>Comparado ao CDI</dt><dd class="${c.rel >= 100 ? 'ok-t' : 'bad-t'}">${fmtNum(c.rel, 0)}% do CDI</dd>` : ''}
+      ${p.tabela ? `<dt>Tributação</dt><dd>tabela ${esc(p.tabela)}</dd>` : ''}
+      ${p.usoPrevisto ? `<dt>Uso previsto</dt><dd>${esc(p.usoPrevisto)}</dd>` : ''}
+    </dl>
+    ${p.obs ? `<p class="note warn">${esc(p.obs)}</p>` : ''}
+    <h3 class="sub" style="margin-top:12px">Movimentações</h3>
+    ${movs.length ? `<div class="mini">${movs.map(x => `<div><span>${fmtDM(x.data)}/${x.data.slice(2, 4)} · ${esc(x.desc || (x.valor > 0 ? 'Aporte' : 'Resgate'))}${x.planejado || x.data > todayISO() ? ' (previsto)' : ''}</span><span class="${x.valor < 0 ? 'bad-t' : 'ok-t'}">${fmtBRL(x.valor)}</span></div>`).join('')}</div>` : '<p class="small muted">Nenhuma.</p>'}
+    <div class="row" style="margin-top:14px"><button class="btn primary" id="upd" type="button">Atualizar saldo</button><button class="btn" id="mov" type="button">Aporte ou resgate</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="edt" type="button">Editar dados</button></div>
+    <div class="actions"><button class="btn" type="button" id="close">Fechar</button></div>`);
+  m.querySelector('#close').addEventListener('click', closeModal);
+  m.querySelector('#edt').addEventListener('click', () => editPosicao(p, refresh));
+  m.querySelector('#upd').addEventListener('click', async () => {
+    const res = await modal({title:'Atualizar saldo', confirm:'Salvar', html:'<p class="muted small">Copie do app do banco. O rendimento do ano é opcional e serve para comparar com o CDI.</p>',
+      fields:[{name:'saldo', label:'Saldo atual', value:fmtNum(saldoPos(p)), inputmode:'decimal'}, {name:'data', label:'Data', type:'date', value:todayISO()},
+        {name:'rv', label:`Rendimento em ${ano} (R$)`, value: r ? fmtNum(r.valor) : '', inputmode:'decimal', required:false},
+        {name:'rp', label:`Rendimento em ${ano} (%)`, value: r ? fmtNum(r.pct, 2) : '', inputmode:'decimal', required:false}],
+      validate: v => { const x = parseBRL(v.saldo); return x === null || Number.isNaN(x) ? 'Informe o saldo.' : Number.isNaN(parseBRL(v.rv)) || Number.isNaN(parseBRL(v.rp)) ? 'Valor inválido.' : ''; }});
+    if (!res) return;
+    // movimentos já incluídos no novo saldo saem da lista futura
+    p.movimentos = (p.movimentos || []).filter(x => x.data > res.data || x.planejado);
+    Object.assign(p, {saldo:round2(parseBRL(res.saldo)), saldoData:res.data, aRevisar:false});
+    if (parseBRL(res.rp) !== null) { p.rendAno = p.rendAno || {}; p.rendAno[ano] = {valor:parseBRL(res.rv), pct:parseBRL(res.rp)}; }
+    await save(); refresh(); toast('Saldo atualizado.');
+  });
+  m.querySelector('#mov').addEventListener('click', async () => {
+    const res = await modal({title:'Aporte ou resgate', confirm:'Salvar', fields:[
+      {name:'tipo', label:'Tipo', type:'select', value:'a', options:[['a','Aporte'],['r','Resgate']]},
+      {name:'valor', label:'Valor', inputmode:'decimal'}, {name:'data', label:'Data', type:'date', value:todayISO()},
+      {name:'desc', label:'Descrição', required:false},
+      {name:'plan', label:'Situação', type:'select', value:'n', options:[['n','Feito'],['s','Previsto']]}],
+      validate: v => { const x = parseBRL(v.valor); return !x || Number.isNaN(x) ? 'Informe o valor.' : ''; }});
+    if (!res) return;
+    p.movimentos = p.movimentos || [];
+    p.movimentos.push({id:uid('mv'), data:res.data, valor:round2(parseBRL(res.valor) * (res.tipo === 'r' ? -1 : 1)), desc:res.desc.trim(), planejado:res.plan === 's' || undefined});
+    await save(); closeModal(); refresh(); toast('Movimentação registrada.');
+  });
+}
+
+async function editPosicao(p, refresh){
+  const novo = !p;
+  const r = await modal({title: novo ? 'Novo investimento' : 'Editar investimento', confirm:'Salvar', alt: novo ? '' : 'Excluir',
+    fields:[
+      {name:'nome', label:'Nome', value: p ? p.nome : ''},
+      {name:'tipo', label:'Tipo', type:'select', value: p ? p.tipo : 'rf', options:TIPOS_POS},
+      {name:'titular', label:'Titular', value: p ? (p.titular || '') : '', required:false},
+      {name:'instituicao', label:'Instituição', value: p ? (p.instituicao || '') : '', required:false},
+      {name:'subtipo', label:'Plano (PGBL, VGBL, CDB…)', value: p ? (p.subtipo || '') : '', required:false},
+      {name:'tabela', label:'Tributação (previdência)', type:'select', value: p ? (p.tabela || '') : '', options:[['','—'],['regressiva','Regressiva'],['progressiva','Progressiva']]},
+      {name:'caixinha', label:'Caixinha', type:'select', value: p ? (p.caixinha || '') : '', options:[['','Nenhuma'], ...RI().caixinhas.map(c => [c.id, c.nome])]},
+      {name:'uso', label:'Uso previsto (ex.: aposentadoria, 2045)', value: p ? (p.usoPrevisto || '') : '', required:false},
+      ...(novo ? [{name:'saldo', label:'Saldo atual', inputmode:'decimal'}] : [])
+    ],
+    validate: v => !v.nome.trim() ? 'Informe o nome.' : (novo && (parseBRL(v.saldo) === null || Number.isNaN(parseBRL(v.saldo)))) ? 'Informe o saldo.' : '' });
+  if (!r) return;
+  if (r.__alt) {
+    const ok = await modal({title:'Excluir investimento?', danger:true, confirm:'Excluir', html:`<p class="muted small">${esc(p.nome)} sai do app.</p>`});
+    if (!ok) return; RI().posicoes = RI().posicoes.filter(x => x !== p); await save(); refresh(); return;
+  }
+  const dados = {nome:r.nome.trim(), tipo:r.tipo, titular:r.titular.trim() || undefined, instituicao:r.instituicao.trim() || undefined, subtipo:r.subtipo.trim() || undefined,
+    tabela:r.tabela || undefined, caixinha:r.caixinha || undefined, usoPrevisto:r.uso.trim() || undefined};
+  if (novo) RI().posicoes.push(Object.assign({id:uid('pos'), saldo:round2(parseBRL(r.saldo)), saldoData:todayISO(), movimentos:[]}, dados));
+  else { Object.assign(p, dados); for (const k of Object.keys(p)) if (p[k] === undefined) delete p[k]; }
+  await save(); refresh(); toast('Salvo.');
+}
+
+async function editCaixinha(c, refresh){
+  const novo = !c;
+  const r = await modal({title: novo ? 'Nova caixinha' : c.nome, confirm:'Salvar', alt: novo ? '' : 'Excluir',
+    html:'<p class="muted small">O saldo é a soma dos investimentos ligados a ela. Com prazo, o app calcula o aporte mensal; sem prazo, informe o aporte previsto.</p>',
+    fields:[
+      {name:'nome', label:'Nome', value: c ? c.nome : ''},
+      {name:'meta', label:'Meta', value: c ? fmtNum(c.meta, 0) : '', inputmode:'decimal'},
+      {name:'prazo', label:'Prazo (opcional)', type:'month', value: c ? (c.prazo || '') : '', required:false},
+      {name:'aporte', label:'Aporte mensal previsto (se não houver prazo)', value: c && c.aportePrevisto ? fmtNum(c.aportePrevisto, 0) : '', inputmode:'decimal', required:false},
+      {name:'obs', label:'Observação', value: c ? (c.obs || '') : '', required:false}],
+    validate: v => { const x = parseBRL(v.meta); return !x || Number.isNaN(x) ? 'Informe a meta.' : Number.isNaN(parseBRL(v.aporte)) ? 'Aporte inválido.' : ''; }});
+  if (!r) return;
+  if (r.__alt) { RI().caixinhas = RI().caixinhas.filter(x => x !== c); RI().posicoes.forEach(p => { if (p.caixinha === c.id) delete p.caixinha; }); await save(); refresh(); return; }
+  const dados = {nome:r.nome.trim(), meta:round2(parseBRL(r.meta)), prazo:r.prazo || undefined, aportePrevisto:parseBRL(r.aporte) || undefined, obs:r.obs.trim() || undefined};
+  if (novo) RI().caixinhas.push(Object.assign({id:uid('cx')}, dados)); else { Object.assign(c, dados); for (const k of Object.keys(c)) if (c[k] === undefined) delete c[k]; }
+  await save(); refresh(); toast('Salvo.');
+}
+
+async function editPrecoFii(id, refresh){
+  const P = RI().fiiPos[id] || {}, x = RC().fiis.find(f => f.id === id);
+  const r = await modal({title:x.ticker, confirm:'Salvar', html:`<p class="muted small">${x.cotas.toLocaleString('pt-BR')} cotas. Cotas e segmento ficam em Receitas → Cadastros.</p>`,
+    fields:[{name:'pm', label:'Preço médio', value: P.precoMedio != null ? fmtNum(P.precoMedio) : '', inputmode:'decimal'},
+      {name:'p', label:'Preço atual', value: P.preco != null ? fmtNum(P.preco) : '', inputmode:'decimal'}],
+    validate: v => [v.pm, v.p].some(s => { const n = parseBRL(s); return !n || Number.isNaN(n); }) ? 'Informe os dois preços.' : ''});
+  if (!r) return;
+  RI().fiiPos[id] = Object.assign(P, {precoMedio:parseBRL(r.pm), preco:parseBRL(r.p), precoData:todayISO()});
+  await save(); refresh(); toast('Salvo.');
+}
+function atualizarPrecos(refresh){
+  const fs = RC().fiis.filter(x => !x.encerrado);
+  const m = sheet(`<h2>Atualizar preços dos FIIs</h2><p class="muted small" style="margin-top:-4px">Preço atual de cada cota (aparece no app da corretora).</p>
+    <form class="stack" id="fP">${fs.map(x => `<label class="orc-in"><span>${esc(x.ticker)}</span><input type="text" inputmode="decimal" name="${esc(x.id)}" value="${RI().fiiPos[x.id]?.preco != null ? fmtNum(RI().fiiPos[x.id].preco) : ''}"></label>`).join('')}
+      <div class="error" data-err></div>
+      <div class="actions"><button class="btn" type="button" id="cancel">Cancelar</button><button class="btn primary" type="submit">Salvar</button></div></form>`);
+  m.querySelector('#cancel').addEventListener('click', closeModal);
+  m.querySelector('#fP').addEventListener('submit', async e => {
+    e.preventDefault();
+    for (const i of e.target.querySelectorAll('input')) { const v = parseBRL(i.value); if (Number.isNaN(v)) { e.target.querySelector('[data-err]').textContent = 'Preço inválido.'; return; }
+      if (v) RI().fiiPos[i.name] = Object.assign(RI().fiiPos[i.name] || {}, {preco:v, precoData:todayISO()}); }
+    closeModal(); await save(); refresh(); toast('Preços atualizados.');
+  });
+}
+
+function cardInvestInicio(){
+  const T = totaisInvest(), re = RI().caixinhas[0];
+  if (!T.total) return '';
+  return `<section class="card">
+    <div class="g-head"><h2>Investimentos</h2><button class="link" id="goInv">Ver tudo</button></div>
+    <div class="sum-grid" style="grid-template-columns:repeat(2,1fr)">
+      <div><div class="sum-l">Total investido</div><div class="sum-v">${fmtBRL(T.total)}</div></div>
+      ${re ? `<div><div class="sum-l">${esc(re.nome)}</div><div class="sum-v">${fmtNum(Math.min(100, saldoCaixinha(re) / re.meta * 100), 0)}% da meta</div></div>` : ''}
+    </div>
+    ${re ? `<div class="bar"><span style="width:${Math.min(100, saldoCaixinha(re) / re.meta * 100).toFixed(1)}%"></span></div>` : ''}
+  </section>`;
+}
+
 /* ---------- pacote de dados ---------- */
 async function importarPacote(){
   const file = await pickFile(); if (!file) return;
   let pac;
   try { pac = JSON.parse(await file.text()); if (pac.formato !== 'patrimonio-pacote') throw 0; }
   catch(e){ toast('Esse arquivo não é um pacote de dados do Patrimônio.'); return; }
-  const nomes = {receitas:'Receitas', despesas:'Despesas', orcamento:'Orçamento'};
-  const vazio = {receitas: () => !RC().fontes.length, despesas: () => !RD().fontes.length, orcamento: () => !Object.keys(RO().orcado).length && !Object.keys(RO().destinos).length};
+  const nomes = {receitas:'Receitas', despesas:'Despesas', orcamento:'Orçamento', investimentos:'Investimentos'};
+  const vazio = {receitas: () => !RC().fontes.length, despesas: () => !RD().fontes.length, orcamento: () => !Object.keys(RO().orcado).length && !Object.keys(RO().destinos).length,
+    investimentos: () => !RI().posicoes.length && !RI().caixinhas.length};
   const feitos = [];
+  // itens avulsos que entram sem substituir nada (só se ainda não existirem)
+  if (pac.mesclar) {
+    let n = 0;
+    for (const [k, L] of Object.entries(pac.mesclar.destinos || {})) { const cur = RO().destinos[k] = RO().destinos[k] || []; for (const d of L) if (!cur.some(x => x.id === d.id)) { cur.push(d); n++; } }
+    for (const a of (pac.mesclar.avulsas || [])) if (!RD().avulsas.some(x => x.id === a.id)) { RD().avulsas.push(a); n++; }
+    if (n) feitos.push(`${n} lançamento${n > 1 ? 's' : ''} planejado${n > 1 ? 's' : ''}`);
+  }
   for (const mod of Object.keys(nomes)) {
     if (!pac.modulos || !pac.modulos[mod]) continue;
     if (!vazio[mod]()) {
