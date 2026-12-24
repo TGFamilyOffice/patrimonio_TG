@@ -63,8 +63,8 @@ p{margin:.4rem 0}
 
 /* forms */
 label{display:block;font-size:.9rem;font-weight:550}
-label > input, label > select{margin-top:6px}
-input[type=password],input[type=text],select,textarea{width:100%;background:var(--surface2);border:1px solid var(--line);
+label > input, label > select{margin-top:6px;display:block}
+input[type=password],input[type=text],input[type=date],input[type=month],select,textarea{width:100%;background:var(--surface2);border:1px solid var(--line);
   border-radius:10px;padding:11px 12px;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--primary-2);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary-2) 22%,transparent)}
 textarea{min-height:140px;resize:vertical;line-height:1.5}
@@ -204,7 +204,7 @@ h3.sub{font-size:.95rem;margin:0}
    - Bloqueio automático, troca de senha, backup criptografado (exportar/importar)
    ===================================================================== */
 
-const APP_VERSION = '0.6.0';
+const APP_VERSION = '0.7.0';
 const GOOGLE_CLIENT_ID = '354365056021-di2pv01q5mnv95sphb89pa1urm9cfg5e.apps.googleusercontent.com';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const DRIVE_FILE_NAME = 'Patrimonio_TG - cofre criptografado.json';
@@ -314,6 +314,7 @@ function migrate(data){
   if (!data.modules.despesas) data.modules.despesas = emptyDespesas();
   if (!data.modules.orcamento) data.modules.orcamento = emptyOrcamento();
   if (!data.modules.investimentos) data.modules.investimentos = emptyInvestimentos();
+  if (!data.modules.caixa) data.modules.caixa = emptyCaixa();
   data.schema = SCHEMA;
   return data;
 }
@@ -676,6 +677,16 @@ function renderSetup(){
   document.getElementById('restore').addEventListener('click', () => importBackup(true));
 }
 
+// Na primeira abertura de uma versão nova, guarda o cofre como estava (para poder voltar)
+async function copiaAntesDaAtualizacao(env){
+  try {
+    const ult = await Store.get('appVersion');
+    if (ult !== APP_VERSION) {
+      await Store.set('vault-pre-update', {env, versao: ult || '0.6 ou anterior', em:new Date().toISOString()});
+      await Store.set('appVersion', APP_VERSION);
+    }
+  } catch(e){ console.error(e); }
+}
 function aposDesbloquear(env){
   const hadRec = !!(S.data.modules && S.data.modules.receitas);
   S.data = migrate(S.data); lastSavedEnv = env; failCount = 0;
@@ -691,7 +702,7 @@ async function prepararBio(){
   btn.classList.remove('hidden');
   const tentar = async () => {
     const err = document.getElementById('err'); btn.disabled = true; btn.textContent = 'Aguardando biometria…';
-    try { const env = await Store.get(VAULT_KEY); S = await Bio.desbloquear(); aposDesbloquear(env); }
+    try { const env = await Store.get(VAULT_KEY); S = await Bio.desbloquear(); await copiaAntesDaAtualizacao(env); aposDesbloquear(env); }
     catch(e){ console.error(e); if (err) err.textContent = msgBio(e); btn.disabled = false; btn.textContent = 'Desbloquear com biometria';
       if (!(await Bio.get())) btn.classList.add('hidden'); }
   };
@@ -725,6 +736,7 @@ function renderUnlock(){
     try {
       const env = await Store.get(VAULT_KEY);
       S = await Vault.open(env, pw.value);
+      await copiaAntesDaAtualizacao(env);
       aposDesbloquear(env);
     } catch(ex) {
       failCount++;
@@ -772,6 +784,7 @@ function renderShell(){
       <button role="tab" data-tab="despesas">Despesas</button>
       <button role="tab" data-tab="orcamento">Orçamento</button>
       <button role="tab" data-tab="investimentos">Investimentos</button>
+      <button role="tab" data-tab="caixa">Caixa</button>
       <button role="tab" data-tab="ajustes">Ajustes</button>
     </nav>
     <main class="content"><div id="driveBanner" class="banner hidden"></div><div id="view"></div></main>`;
@@ -787,7 +800,7 @@ async function go(tab){
   app.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   app.querySelector(`.tabs button[data-tab="${tab}"]`)?.scrollIntoView({inline:'nearest', block:'nearest'});
   const view = document.getElementById('view');
-  ({ajustes:renderAjustes, receitas:renderReceitas, despesas:renderDespesas, orcamento:renderOrcamento, investimentos:renderInvestimentos}[tab] || renderInicio)(view);
+  ({ajustes:renderAjustes, receitas:renderReceitas, despesas:renderDespesas, orcamento:renderOrcamento, investimentos:renderInvestimentos, caixa:renderCaixa}[tab] || renderInicio)(view);
   window.scrollTo(0, 0);
 }
 
@@ -811,6 +824,7 @@ function renderInicio(view){
     ${cardProximos7()}
     ${cardResultadoInicio()}
     ${cardInvestInicio()}
+    ${cardCaixaInicio()}
     ${cardReceitasInicio()}
     ${cardDespesasInicio()}
     <section class="card">
@@ -854,6 +868,7 @@ function renderInicio(view){
   }));
   document.getElementById('goOrc')?.addEventListener('click', () => go('orcamento'));
   document.getElementById('goInv')?.addEventListener('click', () => go('investimentos'));
+  document.getElementById('goCx')?.addEventListener('click', () => go('caixa'));
 }
 
 function renderAjustes(view){
@@ -881,6 +896,8 @@ function renderAjustes(view){
         <button class="btn" id="imp">Importar backup</button>
       </div>
     </section>
+
+    <section class="card stack" id="preUpd"></section>
 
     <section class="card stack">
       <h2>Pacote de dados</h2>
@@ -911,6 +928,7 @@ function renderAjustes(view){
   document.getElementById('pac').addEventListener('click', importarPacote);
   renderDriveCard(document.getElementById('driveCard'));
   renderBioCard(document.getElementById('bioCard'));
+  renderPreUpdCard(document.getElementById('preUpd'));
   document.getElementById('exp').addEventListener('click', exportBackup);
   document.getElementById('imp').addEventListener('click', () => importBackup(false));
   document.getElementById('wipe').addEventListener('click', async () => {
@@ -1857,8 +1875,9 @@ function itensMesD(k){
   for (const a of RD().avulsas) {
     if (!a.data || a.data.slice(0, 7) !== k) continue;
     const status = a.pago ? 'pago' : a.data < hoje ? 'atrasado' : 'previsto';
-    out.push({avulsa:a, f:{id:a.id, nome:a.desc, grupo:'ocasionais'}, k, prevData:a.data, prevValor:a.valor, real: a.pago ? {data:a.data, valor:a.valor} : null,
-      status, estimado: a.valor === null, valor:a.valor, grupo:'ocasionais'});
+    const g = a.grupo || 'ocasionais';
+    out.push({avulsa:a, f:{id:a.id, nome:a.desc, grupo:g, imovel:a.imovel}, k, prevData:a.data, prevValor:a.valor, real: a.pago ? {data:a.data, valor:a.valor} : null,
+      status, estimado: a.valor === null, valor:a.valor, grupo:g});
   }
   return out.sort((a, b) => GRUPOS_D.findIndex(g => g.id === a.grupo) - GRUPOS_D.findIndex(g => g.id === b.grupo) || (a.prevData < b.prevData ? -1 : a.prevData > b.prevData ? 1 : 0));
 }
@@ -1907,12 +1926,14 @@ function pillD(it){
 }
 function subD(it){
   const f = it.f;
-  if (it.avulsa) return `${esc((CATS_AVULSA.find(c => c[0] === it.avulsa.categoria) || [, 'Avulsa'])[1])}${it.avulsa.obs ? ' · ' + esc(it.avulsa.obs) : ''}`;
+  if (it.avulsa) { const av = it.avulsa;
+    return [(!av.grupo || av.grupo === 'ocasionais') ? (CATS_AVULSA.find(c => c[0] === av.categoria) || [, 'Avulsa'])[1] : 'Despesa única', av.imovel ? imovelNome(av.imovel) : '', av.obs || ''].filter(Boolean).map(esc).join(' · '); }
   if (f.modo === 'cartao') { const cm = cartaoMes(f.cartao, it.k);
     return cm.fechada ? `Fatura fechada · ${cm.fat.itens.length} lançamentos` : `Fatura aberta · parcelas ${fmtBRL(cm.parcelas)} + novos ${fmtBRL(cm.novos)}`; }
   if (f.modo === 'tabela') { const p = parcelaFin(f.financiamento, it.k); return p ? `Parcela ${p.n} · juros ${fmtBRL(p.juros)} · amortização ${fmtBRL(p.amort)}` : 'Sem parcela no mês'; }
   if (f.modo === 'ajuda') { const a = ajudaCalc(f, it.k); return `${fmtBRL(a.base)} − cartão ${fmtBRL(a.gastos)}${a.carry ? ' − saldo anterior ' + fmtBRL(a.carry) : ''}`; }
   const partes = [];
+  if (f.imovel) partes.push(esc(imovelNome(f.imovel)));
   if (f.parcelasAte) partes.push(`até ${MESES_C[parseYM(f.parcelasAte).m - 1]}/${parseYM(f.parcelasAte).y}`);
   if (f.obs) partes.push(esc(f.obs));
   if (Array.isArray(f.meses) && f.meses.length < 12) partes.push(f.meses.map(m => MESES_C[m - 1]).join(', '));
@@ -1950,7 +1971,7 @@ function renderDespMes(body){
       ${r.total > 0 ? `<div class="bar"><span style="width:${Math.min(100, r.pago / r.total * 100).toFixed(1)}%"></span></div>` : ''}
       ${r.atrasadas || r.aDefinir ? `<p class="small muted" style="margin:8px 0 0">${[r.atrasadas ? `${r.atrasadas} atrasada${r.atrasadas > 1 ? 's' : ''}` : '', r.aDefinir ? `${r.aDefinir} com valor a definir` : ''].filter(Boolean).join(' · ')}</p>` : ''}
     </section>
-    <div class="row" style="margin:12px 0 2px;align-items:center"><button class="btn" id="addAv" style="flex:0 1 auto">+ Despesa avulsa</button>
+    <div class="row" style="margin:12px 0 2px;align-items:center"><button class="btn primary" id="addAv" style="flex:0 1 auto">+ Nova despesa</button>
       <div class="seg mini-seg" style="margin:0;flex:1"><button data-o="grupo" aria-selected="${despOrdem === 'grupo'}">Por grupo</button><button data-o="data" aria-selected="${despOrdem === 'data'}">Por data</button></div></div>
     ${despOrdem === 'data' ? (() => {
       const dias = {}; itens.forEach(it => { const d = it.real ? it.real.data : it.prevData; (dias[d] = dias[d] || []).push(it); });
@@ -1972,7 +1993,7 @@ function renderDespMes(body){
   body.querySelectorAll('[data-rest]').forEach(b => b.addEventListener('click', async () => { setLancD(k, b.dataset.rest, {pulado:undefined}); await save(); renderDespMes(body); toast('Despesa restaurada neste mês.'); }));
   body.querySelector('#dPrev').addEventListener('click', () => { despMes = addMonths(despMes, -1); renderDespMes(body); });
   body.querySelector('#dNext').addEventListener('click', () => { despMes = addMonths(despMes, 1); renderDespMes(body); });
-  body.querySelector('#addAv').addEventListener('click', () => editAvulsa(null, k, () => renderDespMes(body)));
+  body.querySelector('#addAv').addEventListener('click', () => formDespesa({k, refresh:() => renderDespMes(body)}));
   body.querySelectorAll('.item[data-id]').forEach(b => b.addEventListener('click', () => {
     const it = itens.find(i => i.f.id === b.dataset.id); if (!it) return;
     if (it.avulsa) editAvulsa(it.avulsa, k, () => renderDespMes(body));
@@ -2009,6 +2030,7 @@ function editDespesa(it, refresh){
         <div class="error" data-err></div>
         <button class="btn primary" type="submit">Confirmar pagamento</button></form>`}
     ${!it.real ? `<button class="btn block" type="button" id="skip" style="margin-top:14px">Não ocorre neste mês</button>` : ''}
+    ${!['cartao', 'tabela'].includes(f.modo) ? `<button class="btn block" type="button" id="encerrar" style="margin-top:8px">Encerrar esta despesa</button>` : ''}
     <div class="actions"><button class="btn" type="button" id="close">Fechar</button></div>`);
   const lid = isCartao ? 'cartao-' + f.cartao : f.id;
   const done = async () => { closeModal(); await save(); refresh(); };
@@ -2027,6 +2049,7 @@ function editDespesa(it, refresh){
     setLancD(it.k, f.id, {real:{data:d, valor:round2(v)}}); await done(); toast('Pagamento registrado.');
   });
   m.querySelector('#undo')?.addEventListener('click', async () => { setLancD(it.k, f.id, {real:undefined}); await done(); toast('Pagamento desfeito.'); });
+  m.querySelector('#encerrar')?.addEventListener('click', () => encerrarDespesa(it, refresh));
   m.querySelector('#skip')?.addEventListener('click', async () => { setLancD(it.k, f.id, {pulado:true}); await done(); toast(`Retirada de ${MESES[parseYM(it.k).m - 1]}. Dá para restaurar no fim da lista do mês.`); });
 }
 
@@ -2044,7 +2067,8 @@ function cardProximos7(){
   </section>`;
 }
 
-async function editAvulsa(a, k, refresh){
+function editAvulsa(a, k, refresh){ return formDespesa({avulsa:a, k, refresh}); }
+async function editAvulsaAntigo(a, k, refresh){
   const novo = !a;
   const r = await modal({ title: novo ? 'Despesa avulsa' : a.desc, confirm:'Salvar', alt: novo ? '' : 'Excluir',
     html:'<p class="muted small">Sem data, fica na lista de planejadas (Cadastros). Marque "Paga" se já saiu da conta.</p>',
@@ -2295,7 +2319,7 @@ function renderFinanciamento(body){
 function renderDespCad(body){
   const R = RD(), semData = R.avulsas.filter(a => !a.data);
   body.innerHTML = `
-    <div class="row" style="margin-bottom:12px"><button class="btn" id="addF">+ Despesa fixa</button></div>
+    <div class="row" style="margin-bottom:12px"><button class="btn" id="addF">+ Nova despesa recorrente</button></div>
     ${GRUPOS_D.filter(g => g.id !== 'ocasionais').map(g => {
       const fs = R.fontes.filter(f => f.grupo === g.id); if (!fs.length) return '';
       return `<section class="card"><div class="g-head"><h2>${g.nome}</h2></div><div class="list">${fs.map(f => `
@@ -2314,7 +2338,7 @@ function renderDespCad(body){
         : '<p class="small muted">Nenhuma regra sua ainda. Toque numa compra da fatura para mudar a categoria e criar uma regra.</p>'}
     </section>`;
   const again = () => renderDespCad(body);
-  body.querySelector('#addF').addEventListener('click', () => editFonteD(null, again));
+  body.querySelector('#addF').addEventListener('click', () => formDespesa({freqInicial:'mensal', refresh:again}));
   body.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => editFonteD(R.fontes.find(f => f.id === b.dataset.f), again)));
   body.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => editAvulsa(R.avulsas.find(a => a.id === b.dataset.a), mesVigente(), again)));
   body.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', async () => { R.regras.splice(Number(b.dataset.r), 1); await save(); again(); }));
@@ -2331,6 +2355,7 @@ function editFonteD(f, refresh){
       <label>Nome<input type="text" name="nome" value="${esc(f ? f.nome : '')}" required></label>
       ${especial ? '' : `<label>Grupo<select name="grupo">${GRUPOS_D.filter(g => !['cartoes', 'ocasionais'].includes(g.id)).map(g => `<option value="${g.id}" ${f && f.grupo === g.id ? 'selected' : ''}>${g.nome}</option>`).join('')}</select></label>
       <label>${f && f.modo === 'ajuda' ? 'Valor base da ajuda' : 'Valor (em branco = a definir a cada mês)'}<input type="text" inputmode="decimal" name="valor" value="${f && f.valor != null ? fmtNum(f.valor) : ''}"></label>
+      <label data-show="imoveis">Imóvel<select name="imovel"><option value="">Nenhum em especial</option>${RC().imoveis.map(i => `<option value="${esc(i.id)}" ${f && f.imovel === i.id ? 'selected' : ''}>${esc(i.nome)}</option>`).join('')}</select></label>
       <label>Dia do vencimento<select name="dia">${Array.from({length:31}, (_, i) => `<option value="${i + 1}" ${(f ? f.dia : 10) === i + 1 ? 'selected' : ''}>Dia ${i + 1}</option>`).join('')}</select></label>
       <label>Valor<select name="est"><option value="n">Exato</option><option value="s" ${f && f.estimado ? 'selected' : ''}>Estimado (muda todo mês)</option></select></label>`}
       ${card ? `<label>Dia do vencimento<select name="cv">${Array.from({length:31}, (_, i) => `<option value="${i + 1}" ${card.diaVenc === i + 1 ? 'selected' : ''}>Dia ${i + 1}</option>`).join('')}</select></label>
@@ -2339,11 +2364,14 @@ function editFonteD(f, refresh){
       ${especial ? '' : `<div><div class="small" style="font-weight:550;margin-bottom:6px">Meses em que ocorre</div>
         <div class="mgrid">${MESES_C.map((n, i) => `<label class="chk"><input type="checkbox" name="m" value="${i + 1}" ${!meses || meses.includes(i + 1) ? 'checked' : ''}>${n}</label>`).join('')}</div>
         <p class="small muted" style="margin:6px 0 0">Desmarque os meses sem essa despesa. Todos desmarcados = planejada sem mês definido.</p></div>`}
+      ${especial ? '' : `<label>A partir de<input type="month" name="inicio" value="${f && f.inicio ? f.inicio : RD().inicio}"></label>`}
       <label>Termina em (opcional)<input type="month" name="fim" value="${f && f.fim ? f.fim : ''}"></label>
       <div class="error" data-err></div>
       <div class="actions"><button class="btn" type="button" id="cancel">Cancelar</button><button class="btn primary" type="submit">Salvar</button></div>
     </form>`);
   m.querySelector('#cancel').addEventListener('click', closeModal);
+  const fF = m.querySelector('#fF'), syncI = () => m.querySelectorAll('[data-show]').forEach(el => el.classList.toggle('hidden', !fF.grupo || fF.grupo.value !== el.dataset.show));
+  if (fF.grupo) fF.grupo.addEventListener('change', syncI); syncI();
   m.querySelector('#fF').addEventListener('submit', async e => {
     e.preventDefault(); const fm = e.target, err = fm.querySelector('[data-err]');
     if (!fm.nome.value.trim()) { err.textContent = 'Informe o nome.'; return; }
@@ -2356,7 +2384,8 @@ function editFonteD(f, refresh){
       const valor = parseBRL(fm.valor.value); if (Number.isNaN(valor)) { err.textContent = 'Valor inválido.'; return; }
       const ms = [...fm.querySelectorAll('input[name=m]:checked')].map(i => Number(i.value));
       const dados = {nome:fm.nome.value.trim(), grupo:fm.grupo.value, dia:Number(fm.dia.value), estimado: fm.est.value === 's',
-        meses: ms.length === 12 ? undefined : ms, fim: fm.fim.value || undefined};
+        meses: ms.length === 12 ? undefined : ms, fim: fm.fim.value || undefined, inicio: fm.inicio.value || (f && f.inicio) || undefined,
+        imovel: fm.grupo.value === 'imoveis' && fm.imovel.value ? fm.imovel.value : undefined};
       if (novo) R.fontes.push(Object.assign({id:uid('df'), modo: valor === null ? 'manual' : 'fixo', valor, inicio:mesVigente()}, dados));
       else {
         congelarD(f);
@@ -2761,7 +2790,9 @@ function renderRecPainel(body){
     <section class="card">
       <h2>Imóveis vagos</h2>
       ${vagos.length ? `<div class="mini" style="margin-top:6px">${vagos.map(i => { const fs = custoImv.filter(f => f.imovel === i.id);
-        return `<div><span>${esc(i.nome)}</span><span>${fs.length ? fmtBRL(round2(fs.reduce((s, f) => s + (prevValorD(f, k) || 0), 0))) + '/mês' : '—'}</span></div>`; }).join('')}</div>` : '<p class="small muted">Nenhum imóvel vago.</p>'}
+        const avs = RD().avulsas.filter(a => a.imovel === i.id && a.data && a.data.slice(0, 7) === k);
+        const v = round2(fs.reduce((s, f) => s + (prevValorD(f, k) || 0), 0) + avs.reduce((s, a) => s + (a.valor || 0), 0));
+        return `<div><span>${esc(i.nome)}</span><span>${fs.length || avs.length ? fmtBRL(v) + ' no mês' : '—'}</span></div>`; }).join('')}</div>` : '<p class="small muted">Nenhum imóvel vago.</p>'}
       <p class="small muted" style="margin:8px 0 0">Custo das despesas ligadas aos imóveis de renda em ${MESES[parseYM(k).m - 1]}: ${fmtBRL(custo)}. Vincule condomínios e IPTU a cada imóvel nos cadastros para ver o custo de cada vago.</p>
     </section>`;
   body.querySelector('#mEdit').addEventListener('click', async () => {
@@ -2906,6 +2937,35 @@ function saldoPos(p, ate = todayISO()){
 function saldoPosProjetado(p){
   return round2(saldoPos(p) + movimentosPos(p).filter(m => m.data > todayISO() || m.planejado).reduce((s, m) => s + m.valor, 0));
 }
+// destinos planejados (não feitos) que levam dinheiro às posições desta caixinha
+function aportesPlanejados(c){
+  const pids = RI().posicoes.filter(p => p.caixinha === c.id).map(p => 'pos:' + p.id), out = [];
+  for (const [k, L] of Object.entries(RO().destinos || {})) for (const d of L) if (pids.includes(d.tipo) && !d.feito && k >= mesVigente()) out.push({k, d});
+  return out.sort((a, b) => a.k < b.k ? -1 : 1);
+}
+function planoTexto(c){
+  const ap = aportesPlanejados(c); if (!ap.length) return '';
+  const vs = ap.map(x => x.d.valor || 0), vals = Math.max(...vs) - Math.min(...vs) < 1 ? [vs[0]] : [...new Set(vs)];
+  const per = `${MESES_C[parseYM(ap[0].k).m - 1]}/${String(parseYM(ap[0].k).y).slice(2)}${ap.length > 1 ? `–${MESES_C[parseYM(ap.at(-1).k).m - 1]}/${String(parseYM(ap.at(-1).k).y).slice(2)}` : ''}`;
+  return vals.length === 1 ? `Aportes planejados: ${ap.length} × ${fmtBRL(vals[0])} (${per}).` : `Aportes planejados: ${ap.length}, somando ${fmtBRL(round2(ap.reduce((s, x) => s + (x.d.valor || 0), 0)))} (${per}).`;
+}
+// redistribui o que falta para a meta entre os aportes planejados (ou cria aportes mensais até o prazo)
+function recalcularAportes(c){
+  const ap = aportesPlanejados(c), base = round2(saldoCaixinha(c, true) - ap.reduce((s, x) => s + (x.d.valor || 0), 0));
+  const falta = round2(Math.max(0, c.meta - base));
+  if (ap.length) {
+    const v = Math.floor(falta / ap.length * 100) / 100;
+    ap.forEach((x, i) => { x.d.valor = i === ap.length - 1 ? round2(falta - v * (ap.length - 1)) : v; });
+    return ap.length;
+  }
+  const pos = RI().posicoes.find(p => p.caixinha === c.id);
+  if (!c.prazo || !pos) return 0;
+  const ks = []; for (let k = addMonths(mesVigente(), 1); k < c.prazo; k = addMonths(k, 1)) ks.push(k);
+  if (!ks.length) return 0;
+  const v = Math.floor(falta / ks.length * 100) / 100;
+  ks.forEach((k, i) => { (RO().destinos[k] = RO().destinos[k] || []).push({id:uid('ds'), tipo:'pos:' + pos.id, valor: i === ks.length - 1 ? round2(falta - v * (ks.length - 1)) : v, feito:false, obs:'Aporte para ' + c.nome}); });
+  return ks.length;
+}
 function saldoCaixinha(c, proj = false){ return round2(RI().posicoes.filter(p => p.caixinha === c.id).reduce((s, p) => s + (proj ? saldoPosProjetado(p) : saldoPos(p)), 0)); }
 
 // FIIs: cotas e segmento vêm das receitas; preços ficam aqui
@@ -2954,8 +3014,10 @@ function renderInvestimentos(view){
       const s = saldoCaixinha(c), sp = saldoCaixinha(c, true), pct = c.meta ? Math.min(100, Math.max(0, s / c.meta * 100)) : 0;
       const falta = round2(Math.max(0, c.meta - s));
       let ritmo = '';
-      if (c.prazo) { const m = Math.max(1, monthsBetween(mesVigente(), c.prazo)), f2 = round2(Math.max(0, c.meta - sp));
-        ritmo = f2 ? `Para chegar em ${MESES_C[parseYM(c.prazo).m - 1]}/${parseYM(c.prazo).y}: faltam ${fmtBRL(round2(f2 / m))} por mês além do planejado.` : 'Os aportes planejados no orçamento cobrem a meta.'; }
+      const plano = planoTexto(c), nAp = aportesPlanejados(c).length;
+      if (c.prazo) { const m = nAp || Math.max(1, monthsBetween(mesVigente(), c.prazo)), f2 = round2(Math.max(0, c.meta - sp));
+        ritmo = (plano ? plano + ' ' : '') + (f2 ? `Para chegar em ${MESES_C[parseYM(c.prazo).m - 1]}/${parseYM(c.prazo).y}: faltam ${fmtBRL(f2)}, ou ${fmtBRL(round2(f2 / m))} a mais em cada um dos ${m} ${nAp ? 'aportes' : 'meses'}.` : 'Os aportes planejados cobrem a meta.'); }
+      else if (planoTexto(c) && !c.aportePrevisto) ritmo = planoTexto(c);
       else if (c.aportePrevisto) { const n = Math.ceil(Math.max(0, c.meta - sp) / c.aportePrevisto); const fim = addMonths(mesVigente(), n); ritmo = `Com ${fmtBRL(c.aportePrevisto)} por mês, completa em ${n} ${n === 1 ? 'mês' : 'meses'} (${MESES_C[parseYM(fim).m - 1]}/${parseYM(fim).y}).`; }
       else ritmo = 'Informe o aporte mensal previsto para estimar quando completa.';
       return `<section class="card">
@@ -2967,6 +3029,7 @@ function renderInvestimentos(view){
         <div class="bar"><span style="width:${pct.toFixed(1)}%"></span></div>
         <p class="small muted" style="margin:8px 0 0">${fmtNum(pct, 0)}% · faltam ${fmtBRL(falta)}.${sp !== s ? ` Com as movimentações previstas: ${fmtBRL(sp)}.` : ''} ${ritmo}</p>
         ${c.obs ? `<p class="small muted" style="margin:4px 0 0">${esc(c.obs)}</p>` : ''}
+        ${(round2(c.meta - sp) !== 0 && (aportesPlanejados(c).length || c.prazo)) ? `<div class="row" style="margin-top:8px"><button class="btn small-btn" data-recalc="${esc(c.id)}">Ajustar aportes planejados à meta</button></div>` : ''}
       </section>`; }).join('')}
 
     ${grupos.map(([t, n, ps]) => `<section class="card group">
@@ -3001,6 +3064,7 @@ function renderInvestimentos(view){
     </section>`;
   const again = () => renderInvestimentos(view);
   view.querySelectorAll('[data-cx]').forEach(b => b.addEventListener('click', () => editCaixinha(RI().caixinhas.find(c => c.id === b.dataset.cx), again)));
+  view.querySelectorAll('[data-recalc]').forEach(b => b.addEventListener('click', () => perguntarRecalculo(RI().caixinhas.find(c => c.id === b.dataset.recalc), again)));
   view.querySelectorAll('[data-pos]').forEach(b => b.addEventListener('click', () => verPosicao(posOf(b.dataset.pos), again)));
   view.querySelectorAll('[data-fii]').forEach(b => b.addEventListener('click', () => editPrecoFii(b.dataset.fii, again)));
   view.querySelector('#precos')?.addEventListener('click', () => atualizarPrecos(again));
@@ -3102,8 +3166,20 @@ async function editCaixinha(c, refresh){
   if (!r) return;
   if (r.__alt) { RI().caixinhas = RI().caixinhas.filter(x => x !== c); RI().posicoes.forEach(p => { if (p.caixinha === c.id) delete p.caixinha; }); await save(); refresh(); return; }
   const dados = {nome:r.nome.trim(), meta:round2(parseBRL(r.meta)), prazo:r.prazo || undefined, aportePrevisto:parseBRL(r.aporte) || undefined, obs:r.obs.trim() || undefined};
+  const metaAntes = c ? c.meta : null;
   if (novo) RI().caixinhas.push(Object.assign({id:uid('cx')}, dados)); else { Object.assign(c, dados); for (const k of Object.keys(c)) if (c[k] === undefined) delete c[k]; }
   await save(); refresh(); toast('Salvo.');
+  if (c && metaAntes !== c.meta && (aportesPlanejados(c).length || c.prazo)) perguntarRecalculo(c, refresh);
+}
+async function perguntarRecalculo(c, refresh){
+  const ap = aportesPlanejados(c), base = round2(saldoCaixinha(c, true) - ap.reduce((s, x) => s + (x.d.valor || 0), 0));
+  const falta = round2(Math.max(0, c.meta - base));
+  const n = ap.length || (() => { let n = 0; for (let k = addMonths(mesVigente(), 1); c.prazo && k < c.prazo; k = addMonths(k, 1)) n++; return n; })();
+  if (!n) return;
+  const r = await modal({title:'Ajustar aportes planejados?', confirm:'Ajustar', cancel:'Agora não',
+    html:`<p>Para chegar a ${fmtBRL(c.meta)}, faltam ${fmtBRL(falta)}.</p><p class="muted small">${ap.length ? `Os ${n} aportes planejados no orçamento passam a ser de cerca de ${fmtBRL(round2(falta / n))} cada.` : `O app cria ${n} aportes mensais de cerca de ${fmtBRL(round2(falta / n))} no destino da sobra, até o prazo.`} Aportes já feitos não mudam.</p>`});
+  if (!r) return;
+  recalcularAportes(c); await save(); refresh(); toast('Aportes ajustados.');
 }
 
 async function editPrecoFii(id, refresh){
@@ -3142,6 +3218,304 @@ function cardInvestInicio(){
     </div>
     ${re ? `<div class="bar"><span style="width:${Math.min(100, saldoCaixinha(re) / re.meta * 100).toFixed(1)}%"></span></div>` : ''}
   </section>`;
+}
+
+/* =====================================================================
+   CADASTRO DE DESPESAS (v0.7) — formulário único: única, mensal ou anual,
+   em qualquer grupo, com vínculo ao imóvel; tornar recorrente; encerrar.
+   ===================================================================== */
+const GRUPOS_CAD = GRUPOS_D.filter(g => g.id !== 'cartoes');
+const imovelNome = id => (RC().imoveis.find(i => i.id === id) || {}).nome || '';
+
+function formDespesa({avulsa = null, k = mesVigente(), freqInicial = 'unica', refresh}){
+  const a = avulsa, R = RD();
+  const opt = (v, t, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(t)}</option>`;
+  const dias = sel => Array.from({length:31}, (_, i) => opt(i + 1, 'Dia ' + (i + 1), sel === i + 1)).join('');
+  const grupoIni = a ? (a.grupo || 'ocasionais') : 'ocasionais';
+  const diaIni = a && a.data ? Number(a.data.slice(8, 10)) : Number(todayISO().slice(8, 10));
+  const mesIni = a && a.data ? a.data.slice(0, 7) : k;
+  const m = sheet(`
+    <h2>${a ? esc(a.desc) : 'Nova despesa'}</h2>
+    <form class="stack" id="fD">
+      <label>Descrição<input type="text" name="desc" value="${esc(a ? a.desc : '')}" placeholder="Condomínio, IPTU, conserto…" required></label>
+      <label>Grupo<select name="grupo">${GRUPOS_CAD.map(g => opt(g.id, g.nome, g.id === grupoIni)).join('')}</select></label>
+      <label data-show="imoveis">Imóvel<select name="imovel">${opt('', 'Nenhum em especial', !a || !a.imovel)}${RC().imoveis.map(i => opt(i.id, `${i.nome} (${(SITUACOES[i.situacao] || i.situacao).toLowerCase()})`, a && a.imovel === i.id)).join('')}</select></label>
+      <label data-show="ocasionais">Categoria<select name="categoria">${CATS_AVULSA.map(([v, t]) => opt(v, t, a ? a.categoria === v : v === 'manutencao')).join('')}</select></label>
+      <label>Frequência<select name="freq">${opt('unica', 'Única (só uma vez)', freqInicial === 'unica')}${opt('mensal', 'Todo mês', freqInicial === 'mensal')}${opt('anual', 'Uma vez por ano', freqInicial === 'anual')}</select></label>
+      <div data-freq="unica" class="stack">
+        <label>Data<input type="date" name="data" value="${a ? (a.data || '') : todayISO()}"></label>
+        <label>Situação<select name="pago">${opt('s', 'Paga', !a || a.pago)}${opt('n', 'Prevista', a && !a.pago)}</select></label>
+      </div>
+      <div data-freq="mensal anual" class="stack">
+        <label data-freq="anual">Mês do ano<select name="mesAno">${MESES.map((n, i) => opt(i + 1, n[0].toUpperCase() + n.slice(1), Number(mesIni.slice(5, 7)) === i + 1)).join('')}</select></label>
+        <label>Dia do vencimento<select name="dia">${dias(diaIni)}</select></label>
+        <label>A partir de<input type="month" name="inicio" value="${mesIni}"></label>
+        <label>Termina em (deixe em branco se não souber)<input type="month" name="fim" value=""></label>
+        <label>O valor é<select name="est">${opt('n', 'Exato')}${opt('s', 'Estimado (muda a cada mês)')}</select></label>
+      </div>
+      <label>Valor<input type="text" inputmode="decimal" name="valor" value="${a && a.valor != null ? fmtNum(a.valor) : ''}" placeholder="em branco = a definir"></label>
+      <label>Observação<input type="text" name="obs" value="${esc(a ? (a.obs || '') : '')}"></label>
+      ${a && a.pago ? '<p class="small muted" data-freq="mensal anual" style="margin:0">O pagamento já registrado continua valendo no mês dele.</p>' : ''}
+      <div class="error" data-err></div>
+      <div class="actions">${a ? '<button class="btn" type="button" id="del">Excluir</button>' : ''}<button class="btn" type="button" id="cancel">Cancelar</button><button class="btn primary" type="submit">Salvar</button></div>
+    </form>`);
+  const fm = m.querySelector('#fD');
+  const sync = () => {
+    const g = fm.grupo.value, f = fm.freq.value;
+    m.querySelectorAll('[data-show]').forEach(el => el.classList.toggle('hidden', el.dataset.show !== g));
+    m.querySelectorAll('[data-freq]').forEach(el => el.classList.toggle('hidden', !el.dataset.freq.split(' ').includes(f)));
+  };
+  fm.grupo.addEventListener('change', sync); fm.freq.addEventListener('change', sync); sync();
+  m.querySelector('#cancel').addEventListener('click', closeModal);
+  m.querySelector('#del')?.addEventListener('click', async () => {
+    const ok = await modal({title:'Excluir despesa?', danger:true, confirm:'Excluir', html:`<p class="muted small">${esc(a.desc)} sai do app.</p>`});
+    if (!ok) return; R.avulsas = R.avulsas.filter(x => x !== a); await save(); refresh(); toast('Excluída.');
+  });
+  fm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = fm.querySelector('[data-err]'), valor = parseBRL(fm.valor.value), f = fm.freq.value, g = fm.grupo.value;
+    if (!fm.desc.value.trim()) { err.textContent = 'Informe a descrição.'; return; }
+    if (Number.isNaN(valor)) { err.textContent = 'Valor inválido.'; return; }
+    const base = {grupo:g, imovel: g === 'imoveis' && fm.imovel.value ? fm.imovel.value : undefined, obs: fm.obs.value.trim() || undefined};
+    if (f === 'unica') {
+      const pago = fm.pago.value === 's', data = fm.data.value || null;
+      if (pago && (!data || valor === null)) { err.textContent = 'Para marcar como paga, informe data e valor.'; return; }
+      const dados = Object.assign({desc:fm.desc.value.trim(), categoria: g === 'ocasionais' ? fm.categoria.value : undefined, data, valor, pago}, base);
+      if (a) { Object.assign(a, dados); for (const x of Object.keys(a)) if (a[x] === undefined) delete a[x]; }
+      else R.avulsas.push(Object.assign({id:uid('av')}, dados));
+    } else {
+      const inicio = fm.inicio.value || k, fim = fm.fim.value || undefined;
+      if (fim && fim < inicio) { err.textContent = 'O término não pode ser antes do início.'; return; }
+      const fonte = Object.assign({id:uid('df'), nome:fm.desc.value.trim(), dia:Number(fm.dia.value), modo: valor === null ? 'manual' : 'fixo', valor,
+        estimado: fm.est.value === 's' || undefined, inicio, fim, meses: f === 'anual' ? [Number(fm.mesAno.value)] : undefined}, base);
+      for (const x of Object.keys(fonte)) if (fonte[x] === undefined) delete fonte[x];
+      R.fontes.push(fonte);
+      if (a) {   // tornar recorrente: a despesa avulsa vira a ocorrência daquele mês
+        const ak = a.data ? a.data.slice(0, 7) : null;
+        if (a.pago && ak && fonteDAtiva(fonte, ak)) setLancD(ak, fonte.id, {real:{data:a.data, valor:a.valor}});
+        R.avulsas = R.avulsas.filter(x => x !== a);
+      }
+    }
+    closeModal(); await save(); refresh(); toast(f === 'unica' ? 'Despesa salva.' : 'Despesa recorrente criada.');
+  });
+}
+
+async function encerrarDespesa(it, refresh){
+  const f = it.f, k = it.k, prox = addMonths(k, 1);
+  const pagoEste = !!it.real;
+  const r = await modal({title:'Encerrar ' + f.nome, confirm:'Encerrar',
+    html:'<p class="muted small">Os meses anteriores continuam no histórico. Se a despesa voltar, crie de novo ou ajuste o término em Cadastros.</p>',
+    fields:[{name:'q', label:'Última ocorrência', type:'select', value: pagoEste ? 'prox' : 'este',
+      options: (pagoEste ? [] : [['este', `Já não ocorre em ${MESES[parseYM(k).m - 1]} (última: ${MESES[parseYM(addMonths(k, -1)).m - 1]})`]]).concat([['prox', `${MESES[parseYM(k).m - 1][0].toUpperCase() + MESES[parseYM(k).m - 1].slice(1)} é a última; encerra a partir de ${MESES[parseYM(prox).m - 1]}`]])}]});
+  if (!r) return;
+  f.fim = r.q === 'este' ? addMonths(k, -1) : k;
+  if (r.q === 'este') setLancD(k, f.id, {pulado:undefined, prev:undefined});
+  closeModal(); await save(); refresh(); toast('Despesa encerrada.');
+}
+
+/* =====================================================================
+   CAIXA — contas correntes, contas digitais (ex.: Wise), dinheiro em
+   espécie, em reais ou moeda estrangeira. Saldos informados à mão;
+   cotação manual ou buscada no Banco Central (PTAX).
+   Dados em S.data.modules.caixa.
+   ===================================================================== */
+function emptyCaixa(){ return {v:1, contas:[], cotacoes:{}, hist:[], limite:null}; }
+const RX = () => S.data.modules.caixa;
+const TIPOS_CONTA = [['cc','Conta corrente'],['digital','Conta digital'],['especie','Dinheiro em espécie'],['outro','Outro']];
+const MOEDAS = [['BRL','Real'],['USD','Dólar'],['EUR','Euro'],['GBP','Libra']];
+const SIMB = {BRL:'R$', USD:'US$', EUR:'€', GBP:'£'};
+const fmtMoeda = (v, m) => m === 'BRL' ? fmtBRL(v) : `${SIMB[m] || m} ${fmtNum(v)}`;
+const cotacao = m => m === 'BRL' ? 1 : (RX().cotacoes[m] || {}).valor || null;
+const emReais = c => { const q = cotacao(c.moeda); return q ? round2(c.saldo * q) : null; };
+
+function totalCaixa(){
+  let tot = 0, semCot = 0, liquidoBRL = 0;
+  const porMoeda = {};
+  for (const c of RX().contas.filter(c => !c.encerrada)) {
+    porMoeda[c.moeda] = round2((porMoeda[c.moeda] || 0) + c.saldo);
+    const r = emReais(c); if (r === null) semCot++; else tot += r;
+    if (c.moeda === 'BRL' && c.tipo !== 'especie') liquidoBRL += c.saldo;
+  }
+  return {total:round2(tot), porMoeda, semCot, liquidoBRL:round2(liquidoBRL)};
+}
+// Folga = saldo em conta (reais) − despesas não pagas até a próxima receita prevista
+function folgaCaixa(){
+  const T = totalCaixa(), hoje = todayISO();
+  const ks = [mesVigente(), addMonths(mesVigente(), 1)];
+  const rec = ks.flatMap(itensMes).filter(i => !i.real && i.prevValor && i.prevData >= hoje).sort((a, b) => a.prevData < b.prevData ? -1 : 1)[0];
+  const ate = rec ? rec.prevData : isoDate(new Date(Date.now() + 30 * 864e5));
+  const desp = ks.flatMap(itensMesD).filter(i => !i.real && i.prevData <= ate && i.prevValor);
+  const aPagar = round2(desp.reduce((s, i) => s + i.prevValor, 0));
+  return {ate, rec, aPagar, folga:round2(T.liquidoBRL - aPagar), n:desp.length};
+}
+function limiteParado(){ return RX().limite || round2(resumoD(itensMesD(mesVigente())).total); }
+
+// Cotação PTAX (venda) do Banco Central; tenta os últimos dias úteis
+async function buscarPTAX(moeda){
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(Date.now() - i * 864e5);
+    const ds = `${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}-${d.getFullYear()}`;
+    const url = `https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaDia(moeda=@moeda,dataCotacao=@dataCotacao)?@moeda='${moeda}'&@dataCotacao='${ds}'&$format=json&$select=cotacaoVenda,dataHoraCotacao`;
+    const r = await fetch(url); if (!r.ok) throw new Error('http');
+    const j = await r.json(); const v = (j.value || []).at(-1);
+    if (v) return {valor:v.cotacaoVenda, data:v.dataHoraCotacao.slice(0, 10), fonte:'PTAX Banco Central'};
+  }
+  throw new Error('sem-cotacao');
+}
+
+function sparkCaixa(){
+  const h = RX().hist.slice(-12); if (h.length < 2) return '<p class="small muted">O gráfico aparece a partir da segunda atualização dos saldos.</p>';
+  const W = 340, H = 80, max = Math.max(...h.map(x => x.total)) * 1.1 || 1;
+  const x = i => i / (h.length - 1) * (W - 16) + 8, y = v => H - v / max * H;
+  return `<svg viewBox="0 0 ${W} ${H + 16}" class="chart" role="img" aria-label="Evolução do caixa">
+    <polyline points="${h.map((p, i) => `${x(i).toFixed(1)},${y(p.total).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--primary-2)" stroke-width="2" stroke-linejoin="round"/>
+    ${h.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p.total).toFixed(1)}" r="3.5" fill="var(--primary-2)"><title>${fmtDM(p.data)}: ${fmtBRL(p.total)}</title></circle>`).join('')}
+    <text x="8" y="${H + 13}" class="ax">${fmtDM(h[0].data)}</text><text x="${W - 8}" y="${H + 13}" class="ax" text-anchor="end">${fmtDM(h.at(-1).data)}</text></svg>`;
+}
+
+function renderCaixa(view){
+  const T = totalCaixa(), F = folgaCaixa(), lim = limiteParado(), contas = RX().contas.filter(c => !c.encerrada);
+  const re = S.data.modules.investimentos && RI().caixinhas.find(c => c.id === 'reserva');
+  const excesso = round2(T.liquidoBRL - lim);
+  const moedasEstr = [...new Set(contas.map(c => c.moeda).filter(m => m !== 'BRL'))];
+  view.innerHTML = `
+    <section class="card">
+      <div class="g-head"><h2>Caixa total</h2><div class="g-tot">${fmtBRL(T.total)}</div></div>
+      ${T.semCot ? `<p class="note warn" style="margin:6px 0">${T.semCot} conta(s) em moeda estrangeira sem cotação: não entram no total.</p>` : ''}
+      <div class="mini" style="margin-top:6px">${Object.entries(T.porMoeda).map(([m, v]) => `<div><span>${esc((MOEDAS.find(x => x[0] === m) || [, m])[1])}</span><span>${fmtMoeda(v, m)}${m !== 'BRL' && cotacao(m) ? ` <span class="muted">≈ ${fmtBRL(round2(v * cotacao(m)))}</span>` : ''}</span></div>`).join('') || '<div><span class="muted">Nenhuma conta cadastrada.</span><span></span></div>'}</div>
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="atual" ${contas.length ? '' : 'disabled'}>Atualizar saldos</button><button class="btn" id="addC">+ Conta</button></div>
+    </section>
+    ${contas.length ? `<section class="card">
+      <h2>Folga de caixa</h2>
+      <div class="sum-grid" style="grid-template-columns:repeat(2,1fr);margin-top:6px">
+        <div><div class="sum-l">Em conta (reais)</div><div class="sum-v">${fmtBRL(T.liquidoBRL)}</div></div>
+        <div><div class="sum-l">Folga até ${fmtDM(F.ate)}</div><div class="sum-v ${F.folga < 0 ? 'bad-t' : 'ok-t'}">${fmtBRL(F.folga)}</div></div>
+      </div>
+      <p class="small muted" style="margin:8px 0 0">${F.n} despesa(s) a pagar até ${F.rec ? `a próxima receita (${esc(F.rec.f.nome)}, ${fmtDM(F.rec.prevData)})` : 'daqui a 30 dias'}: ${fmtBRL(F.aPagar)}. Não conta dinheiro em espécie nem moeda estrangeira.</p>
+      ${F.folga < 0 ? `<p class="note danger" style="margin-top:8px">O saldo em conta não cobre os pagamentos até a próxima entrada. Faltam ${fmtBRL(-F.folga)}.</p>` : ''}
+      ${excesso > 0 ? `<p class="note warn" style="margin-top:8px">Há ${fmtBRL(excesso)} em conta acima de ${RX().limite ? 'o limite definido' : '1 mês de despesas'} (${fmtBRL(lim)}).${re ? ` Esse dinheiro não rende parado; a reserva de emergência está em ${fmtNum(Math.min(100, saldoCaixinha(re) / re.meta * 100), 0)}% da meta.` : ''}</p>` : ''}
+      <div class="row" style="margin-top:8px"><button class="link" id="lim">Limite para aviso de dinheiro parado: ${fmtBRL(lim)}${RX().limite ? '' : ' (automático)'}</button></div>
+    </section>` : ''}
+    ${contas.length ? `<section class="card group"><div class="g-head"><h2>Contas</h2></div><div class="list">${contas.map(c => `
+      <button class="item" data-c="${esc(c.id)}">
+        <div class="i-main"><div class="i-name">${esc(c.nome)}</div>
+          <div class="i-sub">${esc((TIPOS_CONTA.find(t => t[0] === c.tipo) || [, ''])[1])}${c.titular ? ' · ' + esc(c.titular) : ''} · saldo de ${fmtDM(c.data)}${daysSince(c.data) > 30 ? ' <span class="bad-t">(desatualizado)</span>' : ''}</div></div>
+        <div class="i-right"><div class="i-val">${fmtMoeda(c.saldo, c.moeda)}</div>${c.moeda !== 'BRL' ? `<span class="small muted">${emReais(c) === null ? 'sem cotação' : '≈ ' + fmtBRL(emReais(c))}</span>` : ''}</div>
+      </button>`).join('')}</div></section>` : ''}
+    ${moedasEstr.length ? `<section class="card"><div class="g-head"><h2>Cotações</h2><button class="link" id="cot">Atualizar</button></div>
+      <div class="mini">${moedasEstr.map(m => { const q = RX().cotacoes[m]; return `<div><span>${esc((MOEDAS.find(x => x[0] === m) || [, m])[1])}</span><span>${q ? `${fmtBRL(q.valor)} · ${fmtDM(q.data)}${q.fonte ? ' · ' + esc(q.fonte) : ''}` : 'não informada'}</span></div>`; }).join('')}</div></section>` : ''}
+    ${contas.length ? `<section class="card"><h2>Evolução do caixa</h2>${sparkCaixa()}</section>` : ''}`;
+  const again = () => renderCaixa(view);
+  view.querySelector('#addC').addEventListener('click', () => editConta(null, again));
+  view.querySelector('#atual')?.addEventListener('click', () => atualizarSaldos(again));
+  view.querySelector('#cot')?.addEventListener('click', () => editCotacoes(moedasEstr, again));
+  view.querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => editConta(RX().contas.find(c => c.id === b.dataset.c), again)));
+  view.querySelector('#lim')?.addEventListener('click', async () => {
+    const r = await modal({title:'Aviso de dinheiro parado', confirm:'Salvar', html:'<p class="muted small">Acima deste valor em conta (reais), o app avisa. Em branco = 1 mês de despesas previstas.</p>',
+      fields:[{name:'v', label:'Limite', value: RX().limite ? fmtNum(RX().limite, 0) : '', inputmode:'decimal', required:false}],
+      validate: v => Number.isNaN(parseBRL(v.v)) ? 'Valor inválido.' : ''});
+    if (!r) return; RX().limite = parseBRL(r.v) || null; await save(); again();
+  });
+}
+
+function registrarHistCaixa(){
+  const T = totalCaixa(), h = RX().hist, hoje = todayISO();
+  if (h.length && h.at(-1).data === hoje) h[h.length - 1].total = T.total; else h.push({data:hoje, total:T.total});
+  if (h.length > 120) h.splice(0, h.length - 120);
+}
+
+async function editConta(c, refresh){
+  const novo = !c;
+  const r = await modal({title: novo ? 'Nova conta' : c.nome, confirm:'Salvar', alt: novo ? '' : 'Encerrar conta',
+    html: novo ? '<p class="muted small">Para uma conta com várias moedas (ex.: Wise), cadastre uma conta para cada moeda.</p>' : '',
+    fields:[
+      {name:'nome', label:'Nome (ex.: Itaú conta corrente, Wise euro, espécie dólar)', value: c ? c.nome : ''},
+      {name:'tipo', label:'Tipo', type:'select', value: c ? c.tipo : 'cc', options:TIPOS_CONTA},
+      {name:'moeda', label:'Moeda', type:'select', value: c ? c.moeda : 'BRL', options:MOEDAS},
+      {name:'titular', label:'Titular', value: c ? (c.titular || '') : '', required:false},
+      {name:'saldo', label:'Saldo atual (na moeda da conta)', value: c ? fmtNum(c.saldo) : '', inputmode:'decimal'}],
+    validate: v => !v.nome.trim() ? 'Informe o nome.' : (parseBRL(v.saldo) === null || Number.isNaN(parseBRL(v.saldo))) ? 'Informe o saldo.' : ''});
+  if (!r) return;
+  if (r.__alt) { c.encerrada = true; registrarHistCaixa(); await save(); refresh(); toast('Conta encerrada.'); return; }
+  const saldo = round2(parseBRL(r.saldo));
+  const dados = {nome:r.nome.trim(), tipo:r.tipo, moeda:r.moeda, titular:r.titular.trim() || undefined};
+  if (novo) RX().contas.push(Object.assign({id:uid('ct'), saldo, data:todayISO()}, dados));
+  else { const mudou = saldo !== c.saldo; Object.assign(c, dados, {saldo}); if (mudou) c.data = todayISO(); if (!c.titular) delete c.titular; }
+  registrarHistCaixa(); await save(); refresh(); toast('Salvo.');
+  if (r.moeda !== 'BRL' && !cotacao(r.moeda)) editCotacoes([r.moeda], refresh);
+}
+
+function atualizarSaldos(refresh){
+  const contas = RX().contas.filter(c => !c.encerrada);
+  const m = sheet(`<h2>Atualizar saldos</h2><p class="muted small" style="margin-top:-4px">Copie os saldos de cada conta. Deixe igual o que não mudou.</p>
+    <form class="stack" id="fS">${contas.map(c => `<label class="orc-in"><span>${esc(c.nome)}<small class="muted"> · ${SIMB[c.moeda] || c.moeda}</small></span><input type="text" inputmode="decimal" name="${esc(c.id)}" value="${fmtNum(c.saldo)}"></label>`).join('')}
+      <div class="error" data-err></div>
+      <div class="actions"><button class="btn" type="button" id="cancel">Cancelar</button><button class="btn primary" type="submit">Salvar</button></div></form>`);
+  m.querySelector('#cancel').addEventListener('click', closeModal);
+  m.querySelector('#fS').addEventListener('submit', async e => {
+    e.preventDefault();
+    for (const i of e.target.querySelectorAll('input')) { const v = parseBRL(i.value); if (v === null || Number.isNaN(v)) { e.target.querySelector('[data-err]').textContent = 'Saldo inválido.'; return; } }
+    for (const i of e.target.querySelectorAll('input')) { const c = RX().contas.find(x => x.id === i.name), v = round2(parseBRL(i.value)); c.saldo = v; c.data = todayISO(); }
+    registrarHistCaixa(); closeModal(); await save(); refresh(); toast('Saldos atualizados.');
+  });
+}
+
+function editCotacoes(moedas, refresh){
+  const m = sheet(`<h2>Cotações</h2><p class="muted small" style="margin-top:-4px">Valor de 1 unidade em reais. "Buscar" usa a cotação oficial de venda (PTAX) do Banco Central; se não funcionar, digite.</p>
+    <form class="stack" id="fQ">${moedas.map(mo => `<label class="orc-in"><span>${esc((MOEDAS.find(x => x[0] === mo) || [, mo])[1])}</span><input type="text" inputmode="decimal" name="${mo}" value="${RX().cotacoes[mo] ? fmtNum(RX().cotacoes[mo].valor, 4) : ''}"></label>`).join('')}
+      <button class="btn" type="button" id="buscar">Buscar no Banco Central</button>
+      <div class="error" data-err></div>
+      <div class="actions"><button class="btn" type="button" id="cancel">Cancelar</button><button class="btn primary" type="submit">Salvar</button></div></form>`);
+  const fontes = {};
+  m.querySelector('#cancel').addEventListener('click', closeModal);
+  m.querySelector('#buscar').addEventListener('click', async e => {
+    const b = e.target, err = m.querySelector('[data-err]'); b.disabled = true; b.textContent = 'Buscando…'; err.textContent = '';
+    for (const mo of moedas) {
+      try { const q = await buscarPTAX(mo); m.querySelector(`input[name=${mo}]`).value = fmtNum(q.valor, 4); fontes[mo] = q; }
+      catch(ex){ err.textContent = 'Não consegui buscar a cotação agora. Digite o valor.'; }
+    }
+    b.disabled = false; b.textContent = 'Buscar no Banco Central';
+  });
+  m.querySelector('#fQ').addEventListener('submit', async e => {
+    e.preventDefault();
+    for (const mo of moedas) {
+      const v = parseBRL(e.target[mo].value); if (Number.isNaN(v)) { m.querySelector('[data-err]').textContent = 'Cotação inválida.'; return; }
+      if (v) RX().cotacoes[mo] = fontes[mo] && Math.abs(fontes[mo].valor - v) < 1e-4 ? fontes[mo] : {valor:v, data:todayISO(), fonte:'manual'};
+    }
+    registrarHistCaixa(); closeModal(); await save(); refresh(); toast('Cotações salvas.');
+  });
+}
+
+function cardCaixaInicio(){
+  const contas = RX().contas.filter(c => !c.encerrada); if (!contas.length) return '';
+  const T = totalCaixa(), F = folgaCaixa();
+  return `<section class="card">
+    <div class="g-head"><h2>Caixa</h2><button class="link" id="goCx">Ver tudo</button></div>
+    <div class="sum-grid" style="grid-template-columns:repeat(2,1fr)">
+      <div><div class="sum-l">Total</div><div class="sum-v">${fmtBRL(T.total)}</div></div>
+      <div><div class="sum-l">Folga até ${fmtDM(F.ate)}</div><div class="sum-v ${F.folga < 0 ? 'bad-t' : 'ok-t'}">${fmtBRL(F.folga)}</div></div>
+    </div>
+  </section>`;
+}
+
+async function renderPreUpdCard(card){
+  const snap = await Store.get('vault-pre-update');
+  if (!card.isConnected) return;
+  if (!snap) { card.remove(); return; }
+  card.innerHTML = `<h2>Cópia anterior à atualização</h2>
+    <p class="muted small">Guardada automaticamente em ${fmtDate(snap.em)}, antes de abrir a versão ${esc(APP_VERSION)} (vinha da ${esc(snap.versao)}). Use só se algo tiver se perdido na atualização: os lançamentos feitos depois dessa data também voltam atrás.</p>
+    <div class="row"><button class="btn" id="restPre">Voltar a esta cópia</button></div>`;
+  card.querySelector('#restPre').addEventListener('click', async () => {
+    const ok = await modal({title:'Voltar à cópia anterior?', danger:true, confirm:'Voltar', html:`<p class="muted small">Os dados voltam a ser os de ${fmtDate(snap.em)}. A versão de agora fica guardada como "versão descartada" em Ajustes → Google Drive.</p>`});
+    if (!ok) return;
+    try {
+      let data;
+      try { data = await Vault.decryptWith(snap.env, S.key); }
+      catch(e){ const r = await modal({title:'Senha da cópia', confirm:'Abrir', fields:[{name:'pw', label:'Senha usada na época', type:'password'}]}); if (!r) return; data = (await Vault.open(snap.env, r.pw)).data; }
+      await stashConflict(S.data);
+      S.data = migrate(data); await save(); go('inicio'); toast('Dados restaurados da cópia anterior.');
+    } catch(e){ console.error(e); toast('Não foi possível abrir a cópia.'); }
+  });
 }
 
 /* ---------- pacote de dados ---------- */
