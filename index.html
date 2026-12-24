@@ -204,7 +204,7 @@ h3.sub{font-size:.95rem;margin:0}
    - Bloqueio automático, troca de senha, backup criptografado (exportar/importar)
    ===================================================================== */
 
-const APP_VERSION = '0.7.0';
+const APP_VERSION = '0.7.1';
 const GOOGLE_CLIENT_ID = '354365056021-di2pv01q5mnv95sphb89pa1urm9cfg5e.apps.googleusercontent.com';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const DRIVE_FILE_NAME = 'Patrimonio_TG - cofre criptografado.json';
@@ -278,7 +278,7 @@ const Vault = {
   async seal(session){
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, session.key, te.encode(JSON.stringify(session.data)));
-    return {format:'patrimonio-vault', v:1, kdf:'PBKDF2-SHA256', iter:session.iter, salt:b64e(session.salt), iv:b64e(iv), ct:b64e(ct), savedAt:new Date().toISOString()};
+    return {format:'patrimonio-vault', v:1, kdf:'PBKDF2-SHA256', iter:session.iter, salt:b64e(session.salt), iv:b64e(iv), ct:b64e(ct), savedAt:new Date().toISOString(), rev:b64e(crypto.getRandomValues(new Uint8Array(9)))};
   },
   async open(env, password){
     if (!env || env.format !== 'patrimonio-vault') throw new Error('formato');
@@ -447,14 +447,24 @@ async function doSync(){
       catch(e){ if (e.code !== 404) throw e; }
     }
     const localEnv = async () => lastSavedEnv || await Store.get(VAULT_KEY);
+    const marcar = env => { if (env) { m.lastRev = env.rev || null; m.lastSavedAt = env.savedAt || null; } };
+    // O Drive às vezes aumenta o número da versão sozinho depois do envio: se o arquivo remoto
+    // tem a mesma assinatura do último envio/adoção deste aparelho, não é mudança de outro aparelho.
+    const ehNosso = env => !!env && ((env.rev && env.rev === m.lastRev) || (!env.rev && env.savedAt && env.savedAt === m.lastSavedAt));
     if (!remote) {
-      const f = await Drive.create(await localEnv());
+      const envUp = await localEnv();
+      const f = await Drive.create(envUp); marcar(envUp);
       m.fileId = f.id; m.baseVersion = Number(f.version);
       if (localRev === revAtStart) m.dirty = false;
     } else {
       const rv = Number(remote.version);
-      if (rv > m.baseVersion) {
-        const env = await Drive.download(m.fileId);
+      let envRemoto = null, mudouFora = rv > m.baseVersion;
+      if (mudouFora) {
+        envRemoto = await Drive.download(m.fileId);
+        if (ehNosso(envRemoto)) { m.baseVersion = rv; mudouFora = false; }
+      }
+      if (mudouFora) {
+        const env = envRemoto;
         const remoteData = await openRemote(env);
         if (!remoteData) { setDriveStatus('error', 'Senha do Drive não informada'); return; }
         if (m.dirty) {
@@ -462,13 +472,14 @@ async function doSync(){
           await stashConflict(localNewer ? remoteData : S.data);
           if (localNewer) {
             if (env.salt !== b64e(S.salt) || !lastSavedEnv || lastSavedEnv.salt !== b64e(S.salt)) await save();
-            const f = await Drive.update(m.fileId, await localEnv()); m.baseVersion = Number(f.version);
-          } else { await adoptRemote(remoteData, env); m.baseVersion = rv; }
+            const envUp = await localEnv(); const f = await Drive.update(m.fileId, envUp); marcar(envUp); m.baseVersion = Number(f.version);
+          } else { await adoptRemote(remoteData, env); marcar(env); m.baseVersion = rv; }
           m.dirty = false;
           toast('Havia alterações em dois aparelhos. Mantive a mais recente; a outra ficou guardada em Ajustes.');
-        } else { await adoptRemote(remoteData, env); m.baseVersion = rv; }
+        } else { await adoptRemote(remoteData, env); marcar(env); m.baseVersion = rv; }
       } else if (m.dirty) {
-        const f = await Drive.update(m.fileId, await localEnv());
+        const envUp = await localEnv();
+        const f = await Drive.update(m.fileId, envUp); marcar(envUp);
         m.baseVersion = Number(f.version);
         if (localRev === revAtStart) m.dirty = false;
       }
@@ -502,7 +513,7 @@ async function connectDrive(){
         if (choice && !choice.__alt) {
           const data = await openRemote(env);
           if (!data) { setDriveStatus('off'); return; }
-          await adoptRemote(data, env); m.dirty = false;
+          await adoptRemote(data, env); m.dirty = false; m.lastRev = env.rev || null; m.lastSavedAt = env.savedAt || null;
         } else {
           m.dirty = true; m.baseVersion = Number(found.version);
         }
@@ -541,7 +552,7 @@ async function restoreFromDrive(){
   if (!r || !opened) return;
   S = opened; S.data = migrate(S.data);
   await Store.set(VAULT_KEY, env); lastSavedEnv = env;
-  Drive.meta = Object.assign(Drive.blankMeta(), {connected:true, fileId:found.id, baseVersion:Number(found.version), lastSyncAt:new Date().toISOString()});
+  Drive.meta = Object.assign(Drive.blankMeta(), {connected:true, fileId:found.id, baseVersion:Number(found.version), lastSyncAt:new Date().toISOString(), lastRev:env.rev || null, lastSavedAt:env.savedAt || null});
   await Drive.saveMeta();
   lastActivity = Date.now(); currentTab = 'inicio';
   renderShell(); setDriveStatus('ok'); toast('Dados do Google Drive carregados.');
