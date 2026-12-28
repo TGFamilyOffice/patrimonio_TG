@@ -119,7 +119,24 @@ textarea{min-height:140px;resize:vertical;line-height:1.5}
 .sum-l{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
 .sum-v{font-weight:650;font-size:1rem;font-variant-numeric:tabular-nums}
 @media (min-width:480px){.sum-v{font-size:1.15rem}}
-.ok-t{color:var(--ok)} .bad-t{color:var(--danger)}
+.ok-t{color:var(--ok)} .bad-t{color:var(--danger)} .warn-t{color:var(--warn)} .acc-t{color:var(--primary-2)}
+.pt-head{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.pt-tot{font-size:1.7rem;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums;margin-top:2px}
+.al-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.9rem;font-variant-numeric:tabular-nums}
+.al-g{display:flex;justify-content:space-between;align-items:baseline;font-weight:650;font-size:.88rem;margin:14px 0 2px}
+.al-row{padding:8px 0;border-top:1px solid var(--line)}
+.al-g + .al-row{border-top:0}
+.al-tr{position:relative;height:8px;border-radius:99px;background:var(--surface2);margin:6px 0 4px;box-shadow:inset 0 0 0 1px var(--line)}
+.al-tr i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.al-tr b{position:absolute;top:-3px;width:2px;height:14px;background:var(--text);border-radius:1px}
+.sug{margin-top:12px;background:color-mix(in srgb,var(--primary-2) 10%,transparent);border-radius:10px;padding:10px 12px}
+.sug-in{display:grid;grid-template-columns:1fr 120px;gap:10px;align-items:center;font-weight:600;font-size:.9rem}
+.sug-in input{margin:0;text-align:right}
+#sugOut > div{display:flex;justify-content:space-between;font-size:.88rem;padding:3px 0;font-variant-numeric:tabular-nums}
+.mini > div.sub{padding-left:12px;font-size:.82rem;color:var(--muted)}
+.evo-d{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.evo-b{cursor:pointer;outline:none} .evo-b:focus-visible rect:last-of-type{stroke:var(--primary-2);stroke-width:2}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .bar{height:6px;border-radius:99px;background:var(--surface2);margin-top:12px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
 .bar span{display:block;height:100%;background:var(--ok);border-radius:99px}
 .content > .note, #recBody > .note{margin-top:14px}
@@ -204,7 +221,7 @@ h3.sub{font-size:.95rem;margin:0}
    - Bloqueio automático, troca de senha, backup criptografado (exportar/importar)
    ===================================================================== */
 
-const APP_VERSION = '0.7.1';
+const APP_VERSION = '0.8.0';
 const GOOGLE_CLIENT_ID = '354365056021-di2pv01q5mnv95sphb89pa1urm9cfg5e.apps.googleusercontent.com';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const DRIVE_FILE_NAME = 'Patrimonio_TG - cofre criptografado.json';
@@ -315,6 +332,10 @@ function migrate(data){
   if (!data.modules.orcamento) data.modules.orcamento = emptyOrcamento();
   if (!data.modules.investimentos) data.modules.investimentos = emptyInvestimentos();
   if (!data.modules.caixa) data.modules.caixa = emptyCaixa();
+  if (!data.modules.patrimonio) data.modules.patrimonio = emptyPatrimonio();
+  // v0.8: "tipo" passa a ser o produto (CDB, fundo, previdência...); a classe de ativo vai à parte
+  for (const p of data.modules.investimentos.posicoes || []) if (p.tipo === 'rf') {
+    const t = `${p.nome} ${p.subtipo || ''}`; p.tipo = /cdb|lci|lca/i.test(t) ? 'cdb' : /tesouro/i.test(t) ? 'tesouro' : 'fundo'; }
   data.schema = SCHEMA;
   return data;
 }
@@ -332,6 +353,7 @@ const pending = new Set();
 function save(){
   if (!S) return Promise.resolve();
   S.data.updatedAt = new Date().toISOString();
+  try { registrarFechamento(); } catch(e){ console.error(e); }
   const session = S;
   saveChain = saveChain.then(async () => {
     const env = await Vault.seal(session);
@@ -832,6 +854,8 @@ function renderInicio(view){
     return;
   }
   view.innerHTML = `
+    ${cardPatrimonioInicio()}
+    ${cardAlocacaoInicio()}
     ${cardProximos7()}
     ${cardResultadoInicio()}
     ${cardInvestInicio()}
@@ -880,6 +904,7 @@ function renderInicio(view){
   document.getElementById('goOrc')?.addEventListener('click', () => go('orcamento'));
   document.getElementById('goInv')?.addEventListener('click', () => go('investimentos'));
   document.getElementById('goCx')?.addEventListener('click', () => go('caixa'));
+  ligarPatrimonioInicio(view);
 }
 
 function renderAjustes(view){
@@ -894,6 +919,8 @@ function renderAjustes(view){
       </label>
       <button class="btn" id="chpw">Alterar senha</button>
     </section>
+
+    <section class="card stack" id="metasCard"></section>
 
     <section class="card stack" id="bioCard"></section>
 
@@ -939,6 +966,7 @@ function renderAjustes(view){
   document.getElementById('pac').addEventListener('click', importarPacote);
   renderDriveCard(document.getElementById('driveCard'));
   renderBioCard(document.getElementById('bioCard'));
+  renderMetasCard(document.getElementById('metasCard'));
   renderPreUpdCard(document.getElementById('preUpd'));
   document.getElementById('exp').addEventListener('click', exportBackup);
   document.getElementById('imp').addEventListener('click', () => importBackup(false));
@@ -2929,7 +2957,7 @@ async function renderBioCard(card){
    ===================================================================== */
 function emptyInvestimentos(){ return {v:1, posicoes:[], caixinhas:[], fiiPos:{}, cdi:{}}; }
 const RI = () => S.data.modules.investimentos;
-const TIPOS_POS = [['rf','Renda fixa'],['previdencia','Previdência'],['acoes','Ações'],['outros','Outros']];
+const TIPOS_POS = [['cdb','CDB, LCI, LCA'],['fundo','Fundo de investimento'],['tesouro','Tesouro Direto'],['previdencia','Previdência'],['acoes','Ações'],['etf','ETF'],['outros','Outros']];
 const posOf = id => RI().posicoes.find(p => p.id === id) || null;
 
 // Aportes feitos pelo destino da sobra, ligados a uma posição
@@ -3000,7 +3028,7 @@ function totaisInvest(){
   return {porTipo, total: round2(Object.values(porTipo).reduce((s, v) => s + v, 0)), fiis};
 }
 const NOME_TIPO = Object.assign(Object.fromEntries(TIPOS_POS), {fiis:'FIIs'});
-const COR_TIPO = {rf:'#257de0', previdencia:'#6a4ce2', fiis:'#00b894', acoes:'#f47230', outros:'#878787'};
+const COR_TIPO = {cdb:'#257de0', fundo:'#1d5c58', tesouro:'#b8893b', previdencia:'#6a4ce2', fiis:'#00b894', acoes:'#f47230', etf:'#d4537e', outros:'#878787'};
 
 function pctCDI(p){
   const ano = String(new Date().getFullYear()), r = (p.rendAno || {})[ano], cdi = (RI().cdi || {})[ano];
@@ -3048,9 +3076,9 @@ function renderInvestimentos(view){
       <div class="list">${ps.map(p => { const c = pctCDI(p), r = (p.rendAno || {})[ano];
         return `<button class="item" data-pos="${esc(p.id)}">
           <div class="i-main"><div class="i-name">${esc(p.nome)}</div>
-            <div class="i-sub">${[p.titular, p.subtipo, p.tabela ? 'tabela ' + p.tabela : '', p.caixinha ? (RI().caixinhas.find(x => x.id === p.caixinha) || {}).nome : ''].filter(Boolean).map(esc).join(' · ')}</div>
+            <div class="i-sub">${[nomeClassePos(p), p.titular, p.subtipo, p.tabela ? 'tabela ' + p.tabela : '', p.caixinha ? (RI().caixinhas.find(x => x.id === p.caixinha) || {}).nome : ''].filter(Boolean).map(esc).join(' · ')}</div>
             <div class="i-extra">${r ? `<span>${ano}: ${fmtNum(r.pct, 2)}%</span>` : ''}${c ? `<span class="${c.rel >= 100 ? 'up' : 'down'}">${fmtNum(c.rel, 0)}% do CDI</span>` : ''}<span>saldo de ${fmtDM(p.saldoData)}</span></div></div>
-          <div class="i-right"><div class="i-val">${fmtBRL(saldoPos(p))}</div>${p.aRevisar ? '<span class="pill warn">a atualizar</span>' : ''}</div>
+          <div class="i-right"><div class="i-val">${fmtBRL(saldoPos(p))}</div>${p.aRevisar ? '<span class="pill warn">a atualizar</span>' : ''}${divisaoPos(p) ? '' : '<span class="pill warn">sem classe</span>'}</div>
         </button>`; }).join('')}</div>
     </section>`).join('')}
 
@@ -3096,6 +3124,7 @@ function verPosicao(p, refresh){
     <dl class="kv" style="margin:12px 0">
       <dt>Saldo atual</dt><dd><b>${fmtBRL(saldoPos(p))}</b></dd>
       <dt>Último saldo informado</dt><dd>${fmtBRL(p.saldo)} em ${fmtDM(p.saldoData)}</dd>
+      <dt>Classe de ativo</dt><dd>${divisaoPos(p) ? esc(nomeClassePos(p)) : '<span class="warn-t">sem classe</span>'}</dd>
       ${r ? `<dt>Rendimento ${ano}</dt><dd>${fmtBRL(r.valor)} (${fmtNum(r.pct, 2)}%)</dd>` : ''}
       ${c ? `<dt>Comparado ao CDI</dt><dd class="${c.rel >= 100 ? 'ok-t' : 'bad-t'}">${fmtNum(c.rel, 0)}% do CDI</dd>` : ''}
       ${p.tabela ? `<dt>Tributação</dt><dd>tabela ${esc(p.tabela)}</dd>` : ''}
@@ -3141,7 +3170,8 @@ async function editPosicao(p, refresh){
   const r = await modal({title: novo ? 'Novo investimento' : 'Editar investimento', confirm:'Salvar', alt: novo ? '' : 'Excluir',
     fields:[
       {name:'nome', label:'Nome', value: p ? p.nome : ''},
-      {name:'tipo', label:'Tipo', type:'select', value: p ? p.tipo : 'rf', options:TIPOS_POS},
+      {name:'tipo', label:'Tipo', type:'select', value: p ? p.tipo : 'cdb', options:TIPOS_POS},
+      {name:'classe', label:'Classe de ativo', type:'select', value: p ? (p.classes ? '__div' : (p.classe || '')) : '', options:opcoesClasse([['__div','Dividir entre classes…']])},
       {name:'titular', label:'Titular', value: p ? (p.titular || '') : '', required:false},
       {name:'instituicao', label:'Instituição', value: p ? (p.instituicao || '') : '', required:false},
       {name:'subtipo', label:'Plano (PGBL, VGBL, CDB…)', value: p ? (p.subtipo || '') : '', required:false},
@@ -3158,9 +3188,11 @@ async function editPosicao(p, refresh){
   }
   const dados = {nome:r.nome.trim(), tipo:r.tipo, titular:r.titular.trim() || undefined, instituicao:r.instituicao.trim() || undefined, subtipo:r.subtipo.trim() || undefined,
     tabela:r.tabela || undefined, caixinha:r.caixinha || undefined, usoPrevisto:r.uso.trim() || undefined};
-  if (novo) RI().posicoes.push(Object.assign({id:uid('pos'), saldo:round2(parseBRL(r.saldo)), saldoData:todayISO(), movimentos:[]}, dados));
+  if (r.classe !== '__div') Object.assign(dados, {classe:r.classe || undefined, classes:undefined});
+  if (novo) { p = Object.assign({id:uid('pos'), saldo:round2(parseBRL(r.saldo)), saldoData:todayISO(), movimentos:[]}, dados); for (const k of Object.keys(p)) if (p[k] === undefined) delete p[k]; RI().posicoes.push(p); }
   else { Object.assign(p, dados); for (const k of Object.keys(p)) if (p[k] === undefined) delete p[k]; }
   await save(); refresh(); toast('Salvo.');
+  if (r.classe === '__div') editDivisao(p, refresh);
 }
 
 async function editCaixinha(c, refresh){
@@ -3557,6 +3589,329 @@ async function importarPacote(){
   }
   if (!feitos.length) { toast('Nada foi importado.'); return; }
   await save(); go('inicio'); toast('Importado: ' + feitos.join(', ') + '. Pode apagar o arquivo do aparelho.');
+}
+
+/* =====================================================================
+   PATRIMÔNIO FINANCEIRO (v0.8) — classes de ativo, meta com alocação-
+   alvo, rebalanceamento por aportes e evolução mês a mês.
+   Entram todos os recursos: investimentos (com reserva e caixinhas),
+   FIIs e caixa. Dados em S.data.modules.patrimonio.
+   ===================================================================== */
+const GRUPOS_CL = [['rv','Renda variável'],['rf','Renda fixa'],['cx','Caixa'],['outros','Outras']];
+const COR_GR = {rv:'#6a4ce2', rf:'#257de0', cx:'#878787', outros:'#f47230', sc:'#c9c4b8'};
+const CLASSES_FIXAS = ['fii', 'caixa'];   // preenchidas sozinhas: carteira de FIIs e aba Caixa
+function emptyPatrimonio(){
+  return {v:1, classes:[
+    {id:'acoesbr', nome:'Ações Brasil', grupo:'rv'}, {id:'fii', nome:'FIIs Brasil', grupo:'rv'}, {id:'intl', nome:'Internacional', grupo:'rv'},
+    {id:'pre', nome:'Pré-fixada', grupo:'rf'}, {id:'pos', nome:'Pós-fixada', grupo:'rf'}, {id:'ipca', nome:'Inflação (IPCA+)', grupo:'rf'},
+    {id:'caixa', nome:'Caixa e moedas', grupo:'cx'}], metas:[], fech:{}};
+}
+const RP = () => S.data.modules.patrimonio;
+const classeOf = id => RP().classes.find(c => c.id === id) || null;
+const metaAtiva = () => RP().metas.find(m => m.ativa) || null;
+const classesOrdenadas = () => GRUPOS_CL.flatMap(([g]) => RP().classes.filter(c => c.grupo === g));
+
+// divisão de um investimento entre classes: {classe: fração}
+function divisaoPos(p){
+  if (p.classes && Object.keys(p.classes).length) return Object.fromEntries(Object.entries(p.classes).map(([c, v]) => [c, v / 100]));
+  return p.classe ? {[p.classe]: 1} : null;
+}
+function nomeClassePos(p){
+  if (p.classes && Object.keys(p.classes).length) return Object.entries(p.classes).map(([c, v]) => `${(classeOf(c) || {nome:c}).nome} ${fmtNum(v, 0)}%`).join(' · ');
+  return p.classe ? (classeOf(p.classe) || {nome:'?'}).nome : '';
+}
+
+function valoresClasse(){
+  const cl = {}; let semClasse = 0, nSem = 0;
+  const add = (c, v) => { cl[c] = round2((cl[c] || 0) + v); };
+  for (const p of RI().posicoes) {
+    const v = saldoPos(p), d = divisaoPos(p);
+    if (!v) continue;
+    if (!d) { semClasse = round2(semClasse + v); nSem++; continue; }
+    const ent = Object.entries(d); let resto = v;
+    ent.forEach(([c, f], i) => { const x = i === ent.length - 1 ? round2(resto) : round2(v * f); resto -= x; add(c, x); });
+  }
+  const fii = round2(fiisCarteira().reduce((s, f) => s + (f.valor || 0), 0)); if (fii) add('fii', fii);
+  const cx = totalCaixa().total; if (cx) add('caixa', cx);
+  const total = round2(Object.values(cl).reduce((s, v) => s + v, 0) + semClasse);
+  return {cl, semClasse, nSem, total};
+}
+function porGrupo(cl){
+  const g = {}; for (const [c, v] of Object.entries(cl)) { const k = (classeOf(c) || {grupo:'outros'}).grupo; g[k] = round2((g[k] || 0) + v); } return g;
+}
+
+// fechamento do mês: a última foto tirada dentro do mês vale como fechamento
+function registrarFechamento(){
+  if (!S || !S.data.modules.patrimonio || !S.data.modules.investimentos || !S.data.modules.caixa) return;
+  const V = valoresClasse(); if (!V.total && !Object.keys(RP().fech).length) return;
+  RP().fech[currentYM()] = {total:V.total, cl:V.cl, sc:V.semClasse, em:todayISO()};
+}
+function fotoMes(k){ return k === currentYM() ? (() => { const V = valoresClasse(); return {total:V.total, cl:V.cl, sc:V.semClasse, em:todayISO()}; })() : RP().fech[k] || null; }
+function fotoAnterior(k){
+  const ks = Object.keys(RP().fech).filter(x => x < k).sort(); return ks.length ? {k:ks.at(-1), f:RP().fech[ks.at(-1)]} : null;
+}
+function variacaoMes(k){
+  const f = fotoMes(k), a = fotoAnterior(k); if (!f || !a) return null;
+  const v = round2(f.total - a.f.total);
+  let res = null;
+  try { const vm = valoresMes(k); res = round2((vm.totRec.r || 0) - (vm.totDesp.r || 0)); } catch(e){}
+  return {v, res, outros: res === null ? null : round2(v - res), desde:a.k};
+}
+
+// alocação atual × alvo da meta ativa
+function alocacao(){
+  const V = valoresClasse(), M = metaAtiva(), T = V.total;
+  const ids = new Set([...Object.keys(V.cl), ...(M ? Object.keys(M.alvos).filter(c => M.alvos[c] > 0) : [])]);
+  const linhas = classesOrdenadas().filter(c => ids.has(c.id)).map(c => {
+    const v = V.cl[c.id] || 0, atual = T ? v / T * 100 : 0, alvo = M ? (M.alvos[c.id] || 0) : null;
+    let st = null, dif = null;
+    if (alvo !== null) { dif = round2(alvo / 100 * T - v); const pp = atual - alvo;
+      st = Math.abs(pp) <= (M.tol || 0) ? 'ok' : pp < 0 ? 'abaixo' : 'acima'; }
+    return {c, v, atual, alvo, st, dif};
+  });
+  return {V, M, T, linhas};
+}
+// divide um aporte só entre as classes abaixo do alvo (sem sugerir vendas)
+function sugerirAporte(A){
+  const {V, M, T} = alocacao(); if (!M || !(A > 0)) return [];
+  const N = T + A, def = [];
+  for (const [c, pct] of Object.entries(M.alvos)) { if (!(pct > 0)) continue; const d = pct / 100 * N - (V.cl[c] || 0); if (d > 0.5) def.push([c, d]); }
+  if (!def.length) return Object.entries(M.alvos).filter(([, p]) => p > 0).map(([c, p]) => [c, A * p / 100]).map(([c, v]) => ({c, v:Math.round(v)}));
+  const somaD = def.reduce((s, [, d]) => s + d, 0);
+  let out = somaD <= A ? def.map(([c, d]) => [c, d]) : def.map(([c, d]) => [c, A * d / somaD]);
+  if (somaD < A) { const resto = A - somaD; out = out.map(([c, v]) => [c, v]); for (const [c, p] of Object.entries(M.alvos)) if (p > 0) { const x = out.find(o => o[0] === c); if (x) x[1] += resto * p / 100; else out.push([c, resto * p / 100]); } }
+  out = out.map(([c, v]) => ({c, v:Math.round(v)})).filter(o => o.v > 0).sort((a, b) => b.v - a.v);
+  const dif = Math.round(A) - out.reduce((s, o) => s + o.v, 0); if (out.length) out[0].v += dif;
+  return out;
+}
+function aportePadrao(){
+  const k = currentYM(), pl = (RO().destinos[k] || []).filter(d => !d.feito && String(d.tipo).startsWith('pos:')).reduce((s, d) => s + (d.valor || 0), 0);
+  if (pl > 0) return Math.round(pl);
+  try { const s = valoresMes(mesVigente()).caixa.p; if (s > 0) return Math.round(s); } catch(e){}
+  return 10000;
+}
+const ymCurto = k => k ? `${MESES_C[parseYM(k).m - 1]}/${String(parseYM(k).y).slice(2)}` : '';
+
+/* ---------- Início: patrimônio e alocação ---------- */
+function cardPatrimonioInicio(){
+  const V = valoresClasse(); if (!V.total) return '';
+  const M = metaAtiva(), k = currentYM(), vr = variacaoMes(k);
+  let meta = '';
+  if (M) {
+    const pct = M.valor ? V.total / M.valor * 100 : 0, falta = round2(M.valor - V.total), n = M.prazo ? monthsBetween(k, M.prazo) : null;
+    meta = `<div style="margin-top:12px">
+      <div class="al-h"><span>${esc(M.nome)} · ${fmtBRL(M.valor)}${M.prazo ? ' até ' + ymCurto(M.prazo) : ''}</span><b>${fmtNum(pct, 1)}%</b></div>
+      <div class="bar" style="margin-top:6px"><span style="width:${Math.min(100, pct).toFixed(1)}%"></span></div>
+      <div class="al-h small muted" style="margin-top:4px"><span>${falta > 0 ? 'Faltam ' + fmtBRL(falta) : 'Meta alcançada'}</span><span>${n === null ? '' : n < 0 ? 'prazo encerrado' : n === 0 ? 'vence este mês' : n + (n === 1 ? ' mês' : ' meses')}</span></div>
+      ${n !== null && n < 0 ? `<p class="note warn" style="margin-top:8px">O prazo desta meta passou. Em Ajustes → Metas você pode encerrá-la e criar a próxima.</p>` : ''}
+    </div>`;
+  } else meta = `<p class="small muted" style="margin:10px 0 0">Nenhuma meta criada. <button class="link" id="novaMetaI">Criar meta</button></p>`;
+  return `<section class="card">
+    <button class="pt-head" id="goEvo" aria-label="Ver evolução do patrimônio">
+      <span class="sum-l">Patrimônio financeiro · ${fmtDM(todayISO())}</span><span class="muted">›</span></button>
+    <div class="pt-tot">${fmtBRL(V.total)}</div>
+    ${vr ? `<div class="small ${vr.v < 0 ? 'bad-t' : 'ok-t'}">${vr.v < 0 ? '↓' : '↑'} ${fmtBRL(Math.abs(vr.v))} desde ${ymCurto(vr.desde)}</div>` : '<div class="small muted">A variação aparece a partir do próximo mês.</div>'}
+    ${meta}
+    ${V.semClasse ? `<p class="note warn" style="margin-top:10px">${fmtBRL(V.semClasse)} em ${V.nSem} investimento${V.nSem > 1 ? 's' : ''} sem classe de ativo. <button class="link" id="classif">Classificar</button></p>` : ''}
+  </section>`;
+}
+function cardAlocacaoInicio(){
+  const A = alocacao(); if (!A.T) return '';
+  const grupos = GRUPOS_CL.map(([g, n]) => [g, n, A.linhas.filter(l => l.c.grupo === g)]).filter(x => x[2].length);
+  const linha = l => {
+    const cor = COR_GR[l.c.grupo];
+    const st = l.st === 'ok' ? '<span class="ok-t">no alvo</span>' : l.st === 'abaixo' ? `<span class="acc-t">aportar ${fmtBRL(Math.round(l.dif))}</span>` : l.st === 'acima' ? `<span class="warn-t">acima ${fmtBRL(Math.round(-l.dif))}</span>` : '';
+    return `<div class="al-row">
+      <div class="al-h"><span>${esc(l.c.nome)}</span><span>${fmtBRL(l.v)}</span></div>
+      <div class="al-tr"><i style="width:${Math.min(100, l.atual).toFixed(1)}%;background:${cor}"></i>${l.alvo !== null ? `<b style="left:calc(${Math.min(100, l.alvo).toFixed(1)}% - 1px)"></b>` : ''}</div>
+      <div class="al-h small muted"><span>${fmtNum(l.atual, 0)}%${l.alvo !== null ? ' · alvo ' + fmtNum(l.alvo, l.alvo % 1 ? 1 : 0) + '%' : ''}</span>${st}</div></div>`;
+  };
+  const gtot = g => { const v = round2(A.linhas.filter(l => l.c.grupo === g).reduce((s, l) => s + l.v, 0)), al = A.M ? round2(A.linhas.filter(l => l.c.grupo === g).reduce((s, l) => s + (l.alvo || 0), 0)) : null;
+    return `${fmtNum(A.T ? v / A.T * 100 : 0, 0)}%${al !== null ? ' · alvo ' + fmtNum(al, al % 1 ? 1 : 0) + '%' : ''}`; };
+  const ap = aportePadrao();
+  return `<section class="card">
+    <div class="g-head"><h2>Alocação por classe</h2><span class="small muted">${A.M ? 'barra = atual · traço = alvo' : ''}</span></div>
+    ${grupos.map(([g, n, ls]) => `<div class="al-g"><span>${n}</span><span class="small muted">${gtot(g)}</span></div>${ls.map(linha).join('')}`).join('')}
+    ${A.V.semClasse ? `<div class="al-row"><div class="al-h"><span>Sem classe</span><span>${fmtBRL(A.V.semClasse)}</span></div><div class="al-h small muted"><span>${fmtNum(A.V.semClasse / A.T * 100, 0)}% · fora do cálculo do alvo</span></div></div>` : ''}
+    ${A.M ? `<div class="sug">
+      <label class="sug-in"><span>Próximo aporte</span><input type="text" inputmode="decimal" id="sugV" value="${fmtNum(ap, 0)}"></label>
+      <div id="sugOut" aria-live="polite"></div></div>
+      <p class="small muted" style="margin:8px 0 0">"No alvo" = dentro da tolerância de ±${fmtNum(A.M.tol || 0, A.M.tol % 1 ? 1 : 0)} p.p. A sugestão só leva dinheiro novo às classes abaixo do alvo, sem vendas.</p>`
+      : `<p class="small muted" style="margin:10px 0 0">Crie uma meta com a alocação-alvo para ver quanto falta em cada classe.</p>`}
+  </section>`;
+}
+function ligarPatrimonioInicio(view){
+  view.querySelector('#goEvo')?.addEventListener('click', verEvolucao);
+  view.querySelector('#novaMetaI')?.addEventListener('click', () => editMeta(null, () => go('inicio')));
+  view.querySelector('#classif')?.addEventListener('click', () => classificarPendentes(() => go('inicio')));
+  const inp = view.querySelector('#sugV'), out = view.querySelector('#sugOut');
+  if (inp) { const upd = () => { const A = parseBRL(inp.value); const s = A > 0 && !Number.isNaN(A) ? sugerirAporte(A) : [];
+      out.innerHTML = s.length ? s.map(o => `<div><span>${esc((classeOf(o.c) || {nome:o.c}).nome)}</span><b>${fmtBRL(o.v)}</b></div>`).join('') : '<div><span class="muted">Informe o valor do aporte.</span><span></span></div>'; };
+    inp.addEventListener('input', upd); upd(); }
+}
+
+/* ---------- evolução ---------- */
+let evoN = 6, evoSel = null;
+function verEvolucao(){
+  const ks = [...new Set([...Object.keys(RP().fech), currentYM()])].sort();
+  const lista = evoN ? ks.slice(-evoN) : ks, M = metaAtiva();
+  if (!evoSel || !ks.includes(evoSel)) evoSel = currentYM();
+  const fotos = lista.map(k => [k, fotoMes(k)]);
+  const max = Math.max(...fotos.map(([, f]) => f ? f.total : 0), M ? M.valor : 0) * 1.05 || 1;
+  const nb = lista.length + (M ? 1 : 0), W = 340, H = 130, gap = 8, bw = Math.min(46, (W - gap * (nb - 1)) / nb);
+  const x0 = (W - (bw * nb + gap * (nb - 1))) / 2;
+  const barra = (k, f, i) => { const g = porGrupo(f.cl); if (f.sc) g.sc = f.sc; let y = H; const x = x0 + i * (bw + gap);
+    const segs = [...GRUPOS_CL.map(([id]) => id), 'sc'].filter(id => g[id] > 0).map(id => { const h = g[id] / max * H; y -= h; return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${COR_GR[id]}"/>`; }).join('');
+    return `<g class="evo-b" data-k="${k}" role="button" tabindex="0" aria-label="${ymCurto(k)}: ${fmtBRL(f.total)}">${segs}${k === evoSel ? `<rect x="${(x - 2).toFixed(1)}" y="${(y - 2).toFixed(1)}" width="${(bw + 4).toFixed(1)}" height="${(H - y + 2).toFixed(1)}" fill="none" stroke="var(--text)" stroke-width="1.5"/>` : ''}
+      <rect x="${x.toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H}" fill="transparent"/>
+      <text x="${(x + bw / 2).toFixed(1)}" y="${H + 14}" class="ax" text-anchor="middle">${ymCurto(k)}</text></g>`; };
+  const svg = `<svg viewBox="0 0 ${W} ${H + 20}" class="chart" role="img" aria-label="Patrimônio por mês">
+    ${fotos.map(([k, f], i) => f ? barra(k, f, i) : '').join('')}
+    ${M ? (() => { const x = x0 + lista.length * (bw + gap), h = M.valor / max * H; return `<rect x="${x.toFixed(1)}" y="${(H - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="none" stroke="var(--muted)" stroke-dasharray="4 3"/><text x="${(x + bw / 2).toFixed(1)}" y="${H + 14}" class="ax" text-anchor="middle">meta</text>`; })() : ''}
+    <line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="var(--line)"/></svg>`;
+  const f = fotoMes(evoSel), vr = variacaoMes(evoSel), parcial = evoSel === currentYM();
+  const cls = f ? classesOrdenadas().filter(c => f.cl[c.id]).map(c => `<div><span>${esc(c.nome)}</span><span>${fmtBRL(f.cl[c.id])} <span class="muted">· ${fmtNum(f.cl[c.id] / f.total * 100, 0)}%</span></span></div>`).join('') + (f.sc ? `<div><span>Sem classe</span><span>${fmtBRL(f.sc)} <span class="muted">· ${fmtNum(f.sc / f.total * 100, 0)}%</span></span></div>` : '') : '';
+  const m = sheet(`
+    <h2>Evolução do patrimônio</h2>
+    <div class="mini-seg seg" style="margin-top:8px">${[[6,'6 meses'],[12,'12 meses'],[0,'Tudo']].map(([n, t]) => `<button type="button" data-n="${n}" aria-selected="${evoN === n}">${t}</button>`).join('')}</div>
+    ${svg}
+    ${legenda([...GRUPOS_CL.map(([g, n]) => [n, COR_GR[g]]), ['Sem classe', COR_GR.sc]].filter(([n]) => fotos.some(([, ft]) => ft && ((n === 'Sem classe' && ft.sc) || porGrupo(ft.cl)[(GRUPOS_CL.find(x => x[1] === n) || [])[0]]))))}
+    ${f ? `<div class="evo-d">
+      <div class="al-h"><b>${MESES[parseYM(evoSel).m - 1]}/${parseYM(evoSel).y}${parcial ? ' <span class="pill neutral">parcial</span>' : ''}</b><b>${fmtBRL(f.total)}</b></div>
+      ${vr ? `<div class="mini" style="margin-top:6px">
+        <div><span>Variação desde ${ymCurto(vr.desde)}</span><span class="${vr.v < 0 ? 'bad-t' : 'ok-t'}">${vr.v < 0 ? '−' : '+'} ${fmtBRL(Math.abs(vr.v))}</span></div>
+        ${vr.res !== null ? `<div class="sub"><span>receitas − despesas do mês</span><span>${fmtBRL(vr.res)}</span></div>
+        <div class="sub"><span>valorização e ajustes</span><span>${fmtBRL(vr.outros)}</span></div>` : ''}</div>` : '<p class="small muted" style="margin:6px 0 0">Primeiro mês registrado: a variação aparece a partir do próximo.</p>'}
+      <h3 class="sub" style="margin-top:12px">Por classe</h3><div class="mini">${cls}</div></div>` : ''}
+    <p class="small muted" style="margin:10px 0 0">O mês se fecha com a última atualização feita dentro dele; até o fim do mês aparece como "parcial". Toque numa barra para ver o mês.</p>
+    <div class="actions"><button class="btn" type="button" id="close">Fechar</button></div>`);
+  m.querySelector('#close').addEventListener('click', closeModal);
+  m.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => { evoN = Number(b.dataset.n); verEvolucao(); }));
+  m.querySelectorAll('.evo-b').forEach(g => { const pick = () => { evoSel = g.dataset.k; verEvolucao(); };
+    g.addEventListener('click', pick); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }); });
+}
+
+/* ---------- classificação dos investimentos ---------- */
+function opcoesClasse(extra = []){ return [['', 'Sem classe'], ...classesOrdenadas().filter(c => !CLASSES_FIXAS.includes(c.id) || c.id === 'fii').map(c => [c.id, `${(GRUPOS_CL.find(g => g[0] === c.grupo) || [, ''])[1]} · ${c.nome}`]), ...extra]; }
+function classificarPendentes(refresh){
+  const ps = RI().posicoes.filter(p => !divisaoPos(p));
+  if (!ps.length) { toast('Todos os investimentos já têm classe.'); return; }
+  const m = sheet(`<h2>Classificar investimentos</h2><p class="muted small" style="margin-top:-4px">Escolha a classe de cada um. Para dividir um fundo entre classes (previdência multimercado, por exemplo), abra o investimento na aba Investimentos → Editar dados.</p>
+    <form class="stack" id="fC">${ps.map(p => `<label>${esc(p.nome)} <span class="muted small">· ${fmtBRL(saldoPos(p))}</span><select name="${esc(p.id)}">${opcoesClasse().map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></label>`).join('')}
+      <div class="actions"><button class="btn" type="button" id="cancel">Cancelar</button><button class="btn primary" type="submit">Salvar</button></div></form>`);
+  m.querySelector('#cancel').addEventListener('click', closeModal);
+  m.querySelector('#fC').addEventListener('submit', async e => {
+    e.preventDefault(); let n = 0;
+    for (const s of e.target.querySelectorAll('select')) if (s.value) { const p = posOf(s.name); p.classe = s.value; delete p.classes; n++; }
+    closeModal(); await save(); refresh(); toast(n ? `${n} investimento${n > 1 ? 's' : ''} classificado${n > 1 ? 's' : ''}.` : 'Nada mudou.');
+  });
+}
+function editDivisao(p, refresh){
+  const atual = p.classes || (p.classe ? {[p.classe]: 100} : {});
+  const cls = classesOrdenadas().filter(c => c.id !== 'caixa');
+  const m = sheet(`<h2>Dividir entre classes</h2><p class="muted small" style="margin-top:-4px">${esc(p.nome)}. Use os percentuais da lâmina do fundo; eles valem até você mudar.</p>
+    <form class="stack" id="fD">${cls.map(c => `<label class="orc-in"><span>${esc(c.nome)}</span><input type="text" inputmode="decimal" name="${esc(c.id)}" value="${atual[c.id] ? fmtNum(atual[c.id], atual[c.id] % 1 ? 1 : 0) : ''}" placeholder="%"></label>`).join('')}
+      <div class="small muted" id="soma" aria-live="polite"></div><div class="error" data-err></div>
+      <div class="actions"><button class="btn" type="button" id="cancel">Cancelar</button><button class="btn primary" type="submit">Salvar</button></div></form>`);
+  const f = m.querySelector('#fD'), soma = () => [...f.querySelectorAll('input')].reduce((s, i) => s + (parseBRL(i.value) || 0), 0);
+  const upd = () => { m.querySelector('#soma').textContent = `Soma ${fmtNum(soma(), 1)}% de 100%`; m.querySelector('[data-err]').textContent = ''; };
+  f.addEventListener('input', upd); upd();
+  m.querySelector('#cancel').addEventListener('click', () => { closeModal(); refresh(); });
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const vals = Object.fromEntries([...f.querySelectorAll('input')].map(i => [i.name, parseBRL(i.value)]).filter(([, v]) => v));
+    if (Object.values(vals).some(v => Number.isNaN(v) || v < 0)) { m.querySelector('[data-err]').textContent = 'Percentual inválido.'; return; }
+    if (Math.abs(soma() - 100) > 0.05) { m.querySelector('[data-err]').textContent = 'A soma precisa fechar 100%.'; return; }
+    const ks = Object.keys(vals);
+    if (ks.length === 1) { p.classe = ks[0]; delete p.classes; } else { p.classes = vals; delete p.classe; }
+    closeModal(); await save(); refresh(); toast('Classe salva.');
+  });
+}
+
+/* ---------- metas ---------- */
+function renderMetasCard(card){
+  const M = metaAtiva(), hist = RP().metas.filter(m => !m.ativa).sort((a, b) => (b.encerrada || '') < (a.encerrada || '') ? -1 : 1);
+  card.innerHTML = `<h2>Metas e classes de ativo</h2>
+    ${M ? `<div class="mini"><div><span><b>${esc(M.nome)}</b> <span class="pill ok">ativa</span></span><span>${fmtBRL(M.valor)}${M.prazo ? ' · ' + ymCurto(M.prazo) : ''}</span></div>
+      ${classesOrdenadas().filter(c => M.alvos[c.id] > 0).map(c => `<div><span>${esc(c.nome)}</span><span>${fmtNum(M.alvos[c.id], M.alvos[c.id] % 1 ? 1 : 0)}%</span></div>`).join('')}
+      <div><span class="muted">Tolerância</span><span>±${fmtNum(M.tol || 0, (M.tol || 0) % 1 ? 1 : 0)} p.p.</span></div></div>
+      <div class="row"><button class="btn" id="mtEd">Editar meta</button><button class="btn" id="mtEnc">Encerrar meta</button></div>`
+      : `<p class="muted small">Nenhuma meta ativa. A meta define o valor-alvo, o prazo e a divisão ideal entre as classes.</p><div class="row"><button class="btn primary" id="mtNova">Criar meta</button></div>`}
+    <div class="row"><button class="btn" id="clEd">Classes de ativo</button>${RI().posicoes.some(p => !divisaoPos(p)) ? '<button class="btn" id="clPend">Classificar investimentos</button>' : ''}</div>
+    ${hist.length ? `<h3 class="sub" style="margin-top:6px">Histórico de metas</h3><div class="mini">${hist.map(m => `<div><span>${esc(m.nome)} · ${fmtBRL(m.valor)}${m.prazo ? ' · ' + ymCurto(m.prazo) : ''}</span><span class="muted">${m.resultado != null ? 'chegou a ' + fmtBRL(m.resultado) : ''}</span></div>`).join('')}</div>` : ''}`;
+  const again = () => renderMetasCard(card);
+  card.querySelector('#mtNova')?.addEventListener('click', () => editMeta(null, again));
+  card.querySelector('#mtEd')?.addEventListener('click', () => editMeta(M, again));
+  card.querySelector('#mtEnc')?.addEventListener('click', async () => {
+    const ok = await modal({title:'Encerrar a meta?', confirm:'Encerrar', html:`<p class="muted small">${esc(M.nome)} vai para o histórico, com o patrimônio de hoje (${fmtBRL(valoresClasse().total)}). Depois você cria a próxima.</p>`});
+    if (!ok) return; M.ativa = false; M.encerrada = todayISO(); M.resultado = valoresClasse().total; await save(); again();
+  });
+  card.querySelector('#clEd').addEventListener('click', () => editClasses(again));
+  card.querySelector('#clPend')?.addEventListener('click', () => classificarPendentes(again));
+}
+
+function editMeta(M, refresh){
+  const novo = !M, alv = M ? M.alvos : {};
+  const campo = c => `<label class="orc-in"><span>${esc(c.nome)}</span><input type="text" inputmode="decimal" name="a_${esc(c.id)}" value="${alv[c.id] ? fmtNum(alv[c.id], alv[c.id] % 1 ? 1 : 0) : ''}" placeholder="%"></label>`;
+  const m = sheet(`<h2>${novo ? 'Nova meta' : 'Editar meta'}</h2>
+    <form class="stack" id="fM">
+      <label>Nome<input name="nome" value="${esc(M ? M.nome : '')}" placeholder="Ex.: Meta 1" required></label>
+      <div class="row2"><label>Valor-alvo<input name="valor" inputmode="decimal" value="${M ? fmtNum(M.valor, 0) : ''}" placeholder="R$" required></label>
+        <label>Prazo<input name="prazo" type="month" value="${M ? (M.prazo || '') : ''}"></label></div>
+      <h3 class="sub">Alocação-alvo</h3>
+      ${GRUPOS_CL.map(([g, n]) => { const cs = RP().classes.filter(c => c.grupo === g); return cs.length ? `<div class="al-g"><span>${n}</span><span class="small muted" data-gs="${g}"></span></div>${cs.map(campo).join('')}` : ''; }).join('')}
+      <div class="small" id="somaM" aria-live="polite"></div>
+      <label>Tolerância (± pontos percentuais)<input name="tol" inputmode="decimal" value="${M && M.tol != null ? fmtNum(M.tol, M.tol % 1 ? 1 : 0) : ''}" placeholder="Ex.: 2" required></label>
+      <div class="error" data-err></div>
+      <div class="actions"><button class="btn" type="button" id="cancel">Cancelar</button><button class="btn primary" type="submit">Salvar meta</button></div></form>`);
+  const f = m.querySelector('#fM'), err = m.querySelector('[data-err]');
+  const alvos = () => Object.fromEntries([...f.querySelectorAll('input[name^="a_"]')].map(i => [i.name.slice(2), parseBRL(i.value)]).filter(([, v]) => v));
+  const upd = () => { const a = alvos(), s = Object.values(a).reduce((x, v) => x + (Number.isNaN(v) ? 0 : v), 0), el = m.querySelector('#somaM');
+    el.textContent = `Soma ${fmtNum(s, 1)}% de 100%`; el.className = 'small ' + (Math.abs(s - 100) <= 0.05 ? 'ok-t' : 'warn-t');
+    for (const [g] of GRUPOS_CL) { const e = m.querySelector(`[data-gs="${g}"]`); if (e) e.textContent = fmtNum(RP().classes.filter(c => c.grupo === g).reduce((x, c) => x + (a[c.id] || 0), 0), 1) + '%'; }
+    err.textContent = ''; };
+  f.addEventListener('input', upd); upd();
+  m.querySelector('#cancel').addEventListener('click', closeModal);
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = Object.fromEntries(new FormData(f)), valor = parseBRL(v.valor), tol = parseBRL(v.tol), a = alvos();
+    const s = Object.values(a).reduce((x, y) => x + y, 0);
+    if (!v.nome.trim()) return err.textContent = 'Informe o nome.';
+    if (!valor || Number.isNaN(valor) || valor < 0) return err.textContent = 'Informe o valor-alvo.';
+    if (Object.values(a).some(x => Number.isNaN(x) || x < 0)) return err.textContent = 'Percentual inválido.';
+    if (Math.abs(s - 100) > 0.05) return err.textContent = 'A alocação-alvo precisa somar 100%.';
+    if (tol === null || Number.isNaN(tol) || tol < 0 || tol > 50) return err.textContent = 'Informe a tolerância (ex.: 2).';
+    const dados = {nome:v.nome.trim(), valor:round2(valor), prazo:v.prazo || null, alvos:a, tol};
+    if (novo) {
+      const atual = metaAtiva();
+      if (atual) { const ok = await modal({title:'Substituir a meta ativa?', confirm:'Criar nova', html:`<p class="muted small">${esc(atual.nome)} vai para o histórico.</p>`}); if (!ok) return;
+        atual.ativa = false; atual.encerrada = todayISO(); atual.resultado = valoresClasse().total; }
+      RP().metas.push(Object.assign({id:uid('mt'), ativa:true, criada:todayISO()}, dados));
+    } else Object.assign(M, dados);
+    closeModal(); await save(); refresh(); toast('Meta salva.');
+  });
+}
+
+function editClasses(refresh){
+  const usada = id => CLASSES_FIXAS.includes(id) || RI().posicoes.some(p => p.classe === id || (p.classes && p.classes[id])) || RP().metas.some(m => m.alvos[id] > 0);
+  const m = sheet(`<h2>Classes de ativo</h2><p class="muted small" style="margin-top:-4px">Toque numa classe para renomear. Classe em uso (por investimento ou meta) não pode ser apagada. FIIs e caixa são preenchidos sozinhos.</p>
+    <div class="list">${classesOrdenadas().map(c => `<button class="item" data-cl="${esc(c.id)}"><div class="i-main"><div class="i-name">${esc(c.nome)}</div><div class="i-sub">${esc((GRUPOS_CL.find(g => g[0] === c.grupo) || [, ''])[1])}${CLASSES_FIXAS.includes(c.id) ? ' · automática' : ''}</div></div></button>`).join('')}</div>
+    <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="nova">+ Nova classe</button></div>
+    <div class="actions"><button class="btn" type="button" id="close">Fechar</button></div>`);
+  m.querySelector('#close').addEventListener('click', () => { closeModal(); refresh(); });
+  const form = async c => {
+    const r = await modal({title: c ? c.nome : 'Nova classe', confirm:'Salvar', alt: c && !usada(c.id) ? 'Apagar' : '',
+      fields:[{name:'nome', label:'Nome (ex.: Cripto, Ações EUA)', value: c ? c.nome : ''},
+        ...(c && CLASSES_FIXAS.includes(c.id) ? [] : [{name:'grupo', label:'Grupo', type:'select', value: c ? c.grupo : 'rv', options:GRUPOS_CL}])],
+      validate: v => !v.nome.trim() ? 'Informe o nome.' : RP().classes.some(x => x !== c && x.nome.toLowerCase() === v.nome.trim().toLowerCase()) ? 'Já existe uma classe com esse nome.' : ''});
+    if (!r) return editClasses(refresh);
+    if (r.__alt) RP().classes = RP().classes.filter(x => x !== c);
+    else if (c) { c.nome = r.nome.trim(); if (r.grupo) c.grupo = r.grupo; }
+    else RP().classes.push({id:uid('cl'), nome:r.nome.trim(), grupo:r.grupo});
+    await save(); editClasses(refresh);
+  };
+  m.querySelector('#nova').addEventListener('click', () => form(null));
+  m.querySelectorAll('[data-cl]').forEach(b => b.addEventListener('click', () => form(classeOf(b.dataset.cl))));
 }
 
 /* ---------- início ---------- */
