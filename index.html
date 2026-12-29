@@ -137,6 +137,38 @@ textarea{min-height:140px;resize:vertical;line-height:1.5}
 .evo-d{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 .evo-b{cursor:pointer;outline:none} .evo-b:focus-visible rect:last-of-type{stroke:var(--primary-2);stroke-width:2}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pl-seg button{font-size:.85rem;padding:8px 4px}
+.pl-st{font-size:1.25rem;font-weight:650;margin-top:4px}
+.pl-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pl-tiles > div{background:var(--surface2);border-radius:10px;padding:10px;box-shadow:inset 0 0 0 1px var(--line)}
+.pl-tiles span{display:block;font-size:.75rem;color:var(--muted)}
+.pl-tiles b{display:block;font-size:1.05rem;font-weight:650;margin:2px 0;font-variant-numeric:tabular-nums}
+.pl-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pl-chip{font-size:.82rem;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;color:var(--text)}
+.pl-chip[aria-pressed="true"]{background:color-mix(in srgb,var(--primary-2) 14%,transparent);border-color:var(--primary-2);color:var(--primary-2)}
+.pl-ol{list-style:none;margin:6px 0 0;padding:0;font-size:.82rem;color:var(--muted)}
+.pl-ol li{display:flex;gap:8px;padding:2px 0}
+.pl-ol b{color:var(--text);min-width:14px;font-weight:650}
+.pl-fase{border-top:1px solid var(--line);padding:8px 0}
+.pl-tgs{display:flex;gap:8px;margin-bottom:6px}
+.pl-mini{flex:1;margin-bottom:0;padding:3px}
+.pl-mini button{padding:6px 2px;font-size:.78rem;white-space:nowrap}
+.pl-gr{display:grid;grid-template-columns:40px repeat(3,minmax(0,1fr));gap:4px;align-items:baseline;font-size:.78rem;font-variant-numeric:tabular-nums}
+.pl-gr > span:not(:first-child):not(.pl-tag){text-align:right}
+.pl-hd{color:var(--muted);font-size:.75rem;padding:10px 0 4px;border-bottom:1px solid var(--line)}
+.pl-sec{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;border-top:1px solid var(--line);background:none;padding:10px 0 6px;cursor:pointer;text-align:left;color:var(--text)}
+.pl-sec b{display:block;font-weight:650}
+.pl-sec .small{display:block;font-weight:400}
+.pl-yr{width:100%;border:0;border-top:1px solid var(--line);background:none;padding:6px 0;cursor:pointer;text-align:left;color:var(--text)}
+.pl-yr.mk{background:var(--surface2);border-radius:8px;border-top:0;padding:6px;margin:1px -6px;width:calc(100% + 12px)}
+.pl-tag{grid-column:1/-1;font-size:.75rem;color:var(--muted);text-align:left}
+.pl-det{background:var(--surface2);border-radius:10px;padding:8px 10px;margin:4px 0 8px}
+.pl-sb{font-size:.8rem;font-weight:650;margin:8px 0 2px}
+.pl-mv{border:1px solid var(--line);background:var(--surface);border-radius:8px;min-width:30px;height:28px;margin-left:4px;cursor:pointer;color:var(--text)}
+.pl-mv:disabled{opacity:.35;cursor:default}
+.pl-ord .al-h{padding:6px 0;border-top:1px solid var(--line)}
+.pl-ck{display:flex;gap:8px;align-items:center;font-size:.9rem;padding:3px 0}
+.pl-ck input{width:auto;margin:0}
 .bar{height:6px;border-radius:99px;background:var(--surface2);margin-top:12px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
 .bar span{display:block;height:100%;background:var(--ok);border-radius:99px}
 .content > .note, #recBody > .note{margin-top:14px}
@@ -221,7 +253,7 @@ h3.sub{font-size:.95rem;margin:0}
    - Bloqueio automático, troca de senha, backup criptografado (exportar/importar)
    ===================================================================== */
 
-const APP_VERSION = '0.8.0';
+const APP_VERSION = '0.9.2';
 const GOOGLE_CLIENT_ID = '354365056021-di2pv01q5mnv95sphb89pa1urm9cfg5e.apps.googleusercontent.com';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const DRIVE_FILE_NAME = 'Patrimonio_TG - cofre criptografado.json';
@@ -333,6 +365,7 @@ function migrate(data){
   if (!data.modules.investimentos) data.modules.investimentos = emptyInvestimentos();
   if (!data.modules.caixa) data.modules.caixa = emptyCaixa();
   if (!data.modules.patrimonio) data.modules.patrimonio = emptyPatrimonio();
+  if (!data.modules.plano) data.modules.plano = emptyPlano(); else normalizarPlano(data.modules.plano);
   // v0.8: "tipo" passa a ser o produto (CDB, fundo, previdência...); a classe de ativo vai à parte
   for (const p of data.modules.investimentos.posicoes || []) if (p.tipo === 'rf') {
     const t = `${p.nome} ${p.subtipo || ''}`; p.tipo = /cdb|lci|lca/i.test(t) ? 'cdb' : /tesouro/i.test(t) ? 'tesouro' : 'fundo'; }
@@ -818,6 +851,7 @@ function renderShell(){
       <button role="tab" data-tab="orcamento">Orçamento</button>
       <button role="tab" data-tab="investimentos">Investimentos</button>
       <button role="tab" data-tab="caixa">Caixa</button>
+      <button role="tab" data-tab="plano">Plano</button>
       <button role="tab" data-tab="ajustes">Ajustes</button>
     </nav>
     <main class="content"><div id="driveBanner" class="banner hidden"></div><div id="view"></div></main>`;
@@ -833,7 +867,7 @@ async function go(tab){
   app.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   app.querySelector(`.tabs button[data-tab="${tab}"]`)?.scrollIntoView({inline:'nearest', block:'nearest'});
   const view = document.getElementById('view');
-  ({ajustes:renderAjustes, receitas:renderReceitas, despesas:renderDespesas, orcamento:renderOrcamento, investimentos:renderInvestimentos, caixa:renderCaixa}[tab] || renderInicio)(view);
+  ({ajustes:renderAjustes, receitas:renderReceitas, despesas:renderDespesas, orcamento:renderOrcamento, investimentos:renderInvestimentos, caixa:renderCaixa, plano:renderPlano}[tab] || renderInicio)(view);
   window.scrollTo(0, 0);
 }
 
@@ -3125,6 +3159,7 @@ function verPosicao(p, refresh){
       <dt>Saldo atual</dt><dd><b>${fmtBRL(saldoPos(p))}</b></dd>
       <dt>Último saldo informado</dt><dd>${fmtBRL(p.saldo)} em ${fmtDM(p.saldoData)}</dd>
       <dt>Classe de ativo</dt><dd>${divisaoPos(p) ? esc(nomeClassePos(p)) : '<span class="warn-t">sem classe</span>'}</dd>
+      ${p.venc ? `<dt>Vencimento</dt><dd>${ymC(p.venc)}${p.indexador ? ' · ' + ({pre:'pré-fixado', cdi:'% do CDI', ipca:'IPCA +'}[p.indexador]) + (p.taxa != null ? ' ' + fmtNum(Number(p.taxa), 2) + '%' : '') : ''}</dd>` : ''}
       ${r ? `<dt>Rendimento ${ano}</dt><dd>${fmtBRL(r.valor)} (${fmtNum(r.pct, 2)}%)</dd>` : ''}
       ${c ? `<dt>Comparado ao CDI</dt><dd class="${c.rel >= 100 ? 'ok-t' : 'bad-t'}">${fmtNum(c.rel, 0)}% do CDI</dd>` : ''}
       ${p.tabela ? `<dt>Tributação</dt><dd>tabela ${esc(p.tabela)}</dd>` : ''}
@@ -3178,16 +3213,22 @@ async function editPosicao(p, refresh){
       {name:'tabela', label:'Tributação (previdência)', type:'select', value: p ? (p.tabela || '') : '', options:[['','—'],['regressiva','Regressiva'],['progressiva','Progressiva']]},
       {name:'caixinha', label:'Caixinha', type:'select', value: p ? (p.caixinha || '') : '', options:[['','Nenhuma'], ...RI().caixinhas.map(c => [c.id, c.nome])]},
       {name:'uso', label:'Uso previsto (ex.: aposentadoria, 2045)', value: p ? (p.usoPrevisto || '') : '', required:false},
+      {name:'venc', label:'Vencimento (títulos)', type:'month', value: p ? (p.venc || '') : '', required:false},
+      {name:'indexador', label:'Indexador (títulos)', type:'select', value: p ? (p.indexador || '') : '', options:[['','—'],['pre','Pré-fixado (% a.a.)'],['cdi','Pós-fixado (% do CDI)'],['ipca','IPCA + (% a.a.)']]},
+      {name:'taxa', label:'Taxa contratada (títulos)', value: p && p.taxa != null ? fmtNum(Number(p.taxa), 2) : '', inputmode:'decimal', required:false},
+      {name:'valorVenc', label:'Valor no vencimento (opcional)', value: p && p.valorVenc ? fmtNum(Number(p.valorVenc), 2) : '', inputmode:'decimal', required:false},
       ...(novo ? [{name:'saldo', label:'Saldo atual', inputmode:'decimal'}] : [])
     ],
-    validate: v => !v.nome.trim() ? 'Informe o nome.' : (novo && (parseBRL(v.saldo) === null || Number.isNaN(parseBRL(v.saldo)))) ? 'Informe o saldo.' : '' });
+    validate: v => !v.nome.trim() ? 'Informe o nome.' : (novo && (parseBRL(v.saldo) === null || Number.isNaN(parseBRL(v.saldo)))) ? 'Informe o saldo.' :
+      Number.isNaN(parseBRL(v.taxa)) ? 'Taxa inválida.' : Number.isNaN(parseBRL(v.valorVenc)) ? 'Valor no vencimento inválido.' : '' });
   if (!r) return;
   if (r.__alt) {
     const ok = await modal({title:'Excluir investimento?', danger:true, confirm:'Excluir', html:`<p class="muted small">${esc(p.nome)} sai do app.</p>`});
     if (!ok) return; RI().posicoes = RI().posicoes.filter(x => x !== p); await save(); refresh(); return;
   }
   const dados = {nome:r.nome.trim(), tipo:r.tipo, titular:r.titular.trim() || undefined, instituicao:r.instituicao.trim() || undefined, subtipo:r.subtipo.trim() || undefined,
-    tabela:r.tabela || undefined, caixinha:r.caixinha || undefined, usoPrevisto:r.uso.trim() || undefined};
+    tabela:r.tabela || undefined, caixinha:r.caixinha || undefined, usoPrevisto:r.uso.trim() || undefined,
+    venc:r.venc || undefined, indexador:r.indexador || undefined, taxa: r.taxa.trim() ? parseBRL(r.taxa) : undefined, valorVenc: r.valorVenc.trim() ? round2(parseBRL(r.valorVenc)) : undefined};
   if (r.classe !== '__div') Object.assign(dados, {classe:r.classe || undefined, classes:undefined});
   if (novo) { p = Object.assign({id:uid('pos'), saldo:round2(parseBRL(r.saldo)), saldoData:todayISO(), movimentos:[]}, dados); for (const k of Object.keys(p)) if (p[k] === undefined) delete p[k]; RI().posicoes.push(p); }
   else { Object.assign(p, dados); for (const k of Object.keys(p)) if (p[k] === undefined) delete p[k]; }
@@ -3578,6 +3619,28 @@ async function importarPacote(){
     for (const a of (pac.mesclar.avulsas || [])) if (!RD().avulsas.some(x => x.id === a.id)) { RD().avulsas.push(a); n++; }
     if (n) feitos.push(`${n} lançamento${n > 1 ? 's' : ''} planejado${n > 1 ? 's' : ''}`);
   }
+  if (pac.modulos && pac.modulos.plano) {
+    const atual = normalizarPlano(S.data.modules.plano || emptyPlano());
+    let ok = !(atual.fases.length || atual.filhas.length || atual.eventos.length || atual.pessoas.length);
+    if (!ok) { const r = await modal({title:'Plano já existe', cancel:'', confirm:'Manter o atual', alt:'Substituir pelo pacote',
+      html:'<p class="muted small">O app já tem fases, família ou eventos do plano. Substituir troca essa parte pelo pacote; as premissas ficam como estão.</p>'}); ok = !!(r && r.__alt); }
+    if (ok) {
+      const np = pac.modulos.plano, pl = atual;
+      for (const k of ['horizonte', 'fases', 'pessoas', 'filhas', 'eventos']) if (np[k] !== undefined) pl[k] = JSON.parse(JSON.stringify(np[k]));
+      if (np.previdencia) { if (np.previdencia.futuros) pl.previdencia.futuros = JSON.parse(JSON.stringify(np.previdencia.futuros)); if (np.previdencia.aportes) Object.assign(pl.previdencia.aportes, np.previdencia.aportes); }
+      // evento que só entra se não houver despesa equivalente já cadastrada (ex.: anuidade escolar)
+      pl.eventos = pl.eventos.filter(e => {
+        if (!e.seNaoHouver) return true;
+        const re = new RegExp(e.seNaoHouver, 'i'), f = RD().fontes.find(x => re.test(x.nome));
+        if (f && e.filha) { const fi = pl.filhas.find(x => x.id === e.filha); if (fi && !(fi.encerra || []).includes(f.id)) (fi.encerra = fi.encerra || []).push(f.id); }
+        return !f;
+      }).map(e => { const c = Object.assign({}, e); delete c.seNaoHouver; return c; });
+      for (const fi of pl.filhas) fi.encerra = (fi.encerra || []).filter(id => RD().fontes.some(f => f.id === id));
+      for (const fa of pl.fases) fa.ajustes = (fa.ajustes || []).filter(a => RC().fontes.some(f => f.id === a.fonte));
+      pl.previdencia.futuros = (pl.previdencia.futuros || []).filter(fu => RI().posicoes.some(p => p.id === fu.pos));
+      S.data.modules.plano = pl; feitos.push('Plano de usufruto');
+    }
+  }
   for (const mod of Object.keys(nomes)) {
     if (!pac.modulos || !pac.modulos[mod]) continue;
     if (!vazio[mod]()) {
@@ -3912,6 +3975,807 @@ function editClasses(refresh){
   };
   m.querySelector('#nova').addEventListener('click', () => form(null));
   m.querySelectorAll('[data-cl]').forEach(b => b.addEventListener('click', () => form(classeOf(b.dataset.cl))));
+}
+
+/* =====================================================================
+   PLANO DE USUFRUTO (v0.9) — projeção ano a ano até o horizonte, em
+   reais de hoje (nominal a um toque). Parte dos valores atuais do app:
+   receitas, despesas, financiamento pelo contrato, patrimônio por classe
+   e alocação-alvo da meta. Fases, família e eventos entram pelo pacote
+   privado ou pelas telas: nenhum dado pessoal fica no código.
+   ===================================================================== */
+const PLANO_DEF = () => ({v:1, horizonte:2075,
+  inflacao:{focus:{}, meta:3, margem:0, atualizadoEm:null, dataFocus:null},
+  selic:{focus:{}}, jurosReal:4,
+  rent:{acoesbr:5, intl:4, fiiProv:7, fiiVal:0},
+  cresc:{despesas:0, saude:2, educacao:0, passiva:0, lucros:0, prolabore:0},
+  impostos:{lucros:0, rf:8, acoes:10, exterior:10},
+  ordem:['prev', 'pos', 'acoesbr', 'intl'],
+  fases:[], pessoas:[], filhas:[], eventos:[], previdencia:{aportes:{}, futuros:[]}, baseRec:{}, histEq:{}});
+function emptyPlano(){ return PLANO_DEF(); }
+function normalizarPlano(p){
+  const d = PLANO_DEF();
+  for (const k of Object.keys(d)) {
+    if (p[k] === undefined || p[k] === null) p[k] = d[k];
+    else if (typeof d[k] === 'object' && !Array.isArray(d[k])) for (const kk of Object.keys(d[k])) if (p[k][kk] === undefined) p[k][kk] = d[k][kk];
+  }
+  return p;
+}
+const RPL = () => S.data.modules.plano;
+const anoBaseP = () => { const d = new Date(); return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); };
+const ymC = k => k ? `${MESES_C[parseYM(k).m - 1]}/${parseYM(k).y}` : '';
+const milBR = v => fmtNum(Math.round(v || 0), 0);
+const miBR = v => fmtNum((v || 0) / 1e6, 1);
+// último ano com a despesa de quem fica independente: dezembro conta o ano todo
+const anoFimIndep = indep => { if (!indep) return 9999; const {y, m} = parseYM(indep); return m >= 7 ? y : y - 1; };
+const anoEfeitoIndep = indep => { const {y, m} = parseYM(indep); return m === 12 ? y + 1 : y; };
+// aporte regressivo: 10% depois de 10 anos; conta a partir do ano em que passa a valer
+const elegivelPrev = data => { const {y, m} = parseYM(data); return m >= 7 ? y + 11 : y + 10; };
+
+function caminhoInflacao(P, base, H){
+  const pi = {}, I = {}, Imid = {}; let acc = 1;
+  for (let y = base; y <= H; y++) {
+    const f = P.inflacao.focus[y];
+    pi[y] = (f !== undefined && f !== null ? Number(f) : Number(P.inflacao.meta)) + (Number(P.inflacao.margem) || 0);
+    Imid[y] = acc * Math.sqrt(1 + pi[y] / 100);
+    acc *= 1 + pi[y] / 100; I[y] = acc;
+  }
+  return {pi, I, Imid};
+}
+// pós-fixado: Selic do Focus (média do ano, menos 0,1 de CDI) acima da inflação; depois, juro real de longo prazo
+function realPos(P, y, pi){
+  const S = P.selic.focus || {};
+  if (S[y] !== undefined && S[y] !== null) {
+    const a = S[y - 1] !== undefined && S[y - 1] !== null ? (Number(S[y - 1]) + Number(S[y])) / 2 : Number(S[y]);
+    return (1 + (a - 0.1) / 100) / (1 + pi[y] / 100) - 1;
+  }
+  return Number(P.jurosReal) / 100;
+}
+function valorAporteFuturo(fu){
+  if (fu.valor) return Number(fu.valor);
+  let best = null;
+  for (const [k, L] of Object.entries(RO().destinos || {})) for (const d of L) if (d.tipo === 'pos:' + fu.pos && d.feito && d.valor > 0 && (!best || k > best.k)) best = {k, v:d.valor};
+  if (best) return best.v;
+  const pos = RI().posicoes.find(p => p.id === fu.pos);
+  const mv = pos ? movimentosPos(pos).filter(m => m.valor > 0 && !m.planejado).sort((a, b) => a.data < b.data ? 1 : -1)[0] : null;
+  return mv ? mv.valor : 0;
+}
+function coortesPrev(p, v, base){
+  const ap = ((RPL().previdencia.aportes || {})[p.id] || []).filter(a => a.data && a.valor > 0).sort((a, b) => a.data < b.data ? -1 : 1);
+  const tipo = /vgbl/i.test(p.subtipo || '') ? 'VGBL' : 'PGBL', div = divisaoPos(p) || {pos:1};
+  if (!ap.length) return [{pos:p.id, nome:p.nome, tipo, div, v, contrib:v, eleg:base + 10, data:null, semHist:true}];
+  const tot = ap.reduce((s, a) => s + a.valor, 0);
+  return ap.map(a => ({pos:p.id, nome:p.nome, tipo, div, v:v * a.valor / tot, contrib:a.valor, eleg:elegivelPrev(a.data), data:a.data}));
+}
+
+// Tudo o que não depende do cenário: linhas de despesa e receita por ano (antes do crescimento) e patrimônio inicial
+function planoBase(){
+  const P = RPL(), base = anoBaseP(), H = Math.max(base, Number(P.horizonte) || 2075);
+  const anos = []; for (let y = base; y <= H; y++) anos.push(y);
+  const fimFilha = {}; for (const fi of P.filhas) for (const id of fi.encerra || []) if (fi.indep) fimFilha[id] = fi.indep;
+  const desp = [], hoje = currentYM();
+  for (const f of RD().fontes) {
+    if (f.modo === 'tabela') continue;
+    let vm = Array.from({length:12}, (_, i) => prevValorD(f, ymKey(base, i + 1)) || 0);
+    if (!vm.some(v => v)) {   // sem previsão (modo manual): usa o que foi lançado nos últimos 12 meses
+      for (let i = 0; i < 12; i++) { const k = addMonths(hoje, -i), l = lancD(k, f.id); const v = l && l.real ? l.real.valor : l && l.prev != null ? l.prev : null; if (v) vm[parseYM(k).m - 1] = Number(v); }
+      if (!vm.some(v => v) && f.valor) vm = Array(12).fill(Number(f.valor));
+    }
+    const porAno = {}; let algum = false;
+    for (const y of anos) { let s = 0; for (let m = 1; m <= 12; m++) { const k = ymKey(y, m); if (fonteDAtiva(f, k) && !(fimFilha[f.id] && k > fimFilha[f.id])) s += vm[m - 1]; } porAno[y] = s; if (s) algum = true; }
+    if (algum) desp.push({id:f.id, nome:f.nome, grupo:f.grupo, rj: f.grupo === 'saude' ? 'saude' : f.grupo === 'filhas' ? 'educacao' : 'despesas', porAno});
+  }
+  const finNom = {}; let finFim = null;
+  for (const f of RD().fontes.filter(f => f.modo === 'tabela')) {
+    const F = RD().financiamentos[f.financiamento]; if (!F) continue;
+    for (const p of F.parcelas) { const k = p.venc.slice(0, 7), y = Number(k.slice(0, 4));
+      if (y >= base && y <= H && fonteDAtiva(f, k)) { finNom[y] = (finNom[y] || 0) + (p.total || 0); if (!finFim || k > finFim) finFim = k; } }
+  }
+  const rec = [], baseRec = P.baseRec || {};
+  for (const f of RC().fontes) {
+    const cat = f.tipo === 'prolabore' ? 'trab' : (f.tipo === 'distribuicao' || f.tipo === 'bonificacao') ? 'lucros' : f.tipo === 'fii' ? 'fii' : (f.tipo === 'aluguel' || f.tipo === 'dividendos') ? 'alug' : 'outras';
+    let vm = Array.from({length:12}, (_, i) => { const k = ymKey(base, i + 1); return fonteAtiva(f, k) ? (prevValor(f, k) || 0) : 0; }), origem = 'previsão do app';
+    const informado = k => { const l = lancOf(k, f.id); return !!(l && ((l.prev !== undefined && l.prev !== null) || l.real)); };
+    const infBase = Array.from({length:12}, (_, i) => informado(ymKey(base, i + 1)));
+    if (infBase.some(Boolean)) origem = 'informado no app';
+    if (f.prev.modo === 'manual' && f.freq !== 'anual' && f.tipo !== 'fii') {   // valor mês a mês: meses ainda sem valor seguem a média dos informados
+      const conh = vm.filter((v, i) => infBase[i]);
+      if (conh.length && conh.length < 12) { const med = conh.reduce((a, x) => a + x, 0) / conh.length; vm = vm.map((v, i) => infBase[i] ? v : med); origem = `informado no app (${conh.length} de 12 meses; os demais pela média)`; }
+    }
+    if (!vm.some(v => v)) {   // sem previsão (modo manual): média dos meses recentes (recebido, previsto ou histórico)
+      const vals = [];
+      for (let i = 0; i < 12; i++) { const k = addMonths(hoje, -i), l = lancOf(k, f.id);
+        const v = l && l.real ? l.real.valor : l && l.prev != null ? l.prev : k < RC().inicio ? histOf(k, f.id) : null;
+        if (v !== null && v !== undefined) vals.push(Number(v)); }
+      if (vals.length) {
+        const med = vals.reduce((a, x) => a + x, 0) / vals.length;
+        vm = f.freq === 'anual' ? Array.from({length:12}, (_, i) => i + 1 === f.mes ? vals[0] : 0) : Array(12).fill(med);
+        origem = f.freq === 'anual' ? 'último valor' : `média de ${vals.length} ${vals.length > 1 ? 'meses recentes' : 'mês recente'}`;
+      }
+    }
+    if (baseRec[f.id] !== undefined && baseRec[f.id] !== null && f.tipo !== 'fii') {
+      const a = Number(baseRec[f.id]); vm = f.freq === 'anual' ? Array.from({length:12}, (_, i) => i + 1 === f.mes ? a : 0) : Array(12).fill(a / 12); origem = 'informado no plano';
+    }
+    // anos seguintes: o que estiver informado no app para o mês (em valores daquele ano) vale no lugar do padrão
+    const porAno = {}, infAno = {}; let algum = false;
+    for (const y of anos) { let s = 0, inf = 0;
+      for (let m = 1; m <= 12; m++) { const k = ymKey(y, m); if (f.fim && k > f.fim) continue;
+        if (y > base && f.tipo !== 'fii' && informado(k)) { const l = lancOf(k, f.id); inf += l.real ? l.real.valor : Number(l.prev) || 0; } else s += vm[m - 1]; }
+      porAno[y] = s; if (inf) infAno[y] = inf; if (s || inf) algum = true; }
+    const temOverride = baseRec[f.id] !== undefined && baseRec[f.id] !== null && f.tipo !== 'fii';
+    rec.push({id:f.id, nome:f.nome, cat, porAno, infAno, origem, algum, padraoAno:vm.reduce((a, x) => a + x, 0), baseInf: infBase.some(Boolean) && !temOverride});
+  }
+  const fiiInc0 = rec.filter(r => r.cat === 'fii').reduce((s, r) => s + (r.porAno[base] || 0), 0);
+  for (let i = rec.length - 1; i >= 0; i--) if (!rec[i].algum) rec.splice(i, 1);
+  const B0 = {}, bonds = [], coortes = [], add = (c, v) => { B0[c] = (B0[c] || 0) + v; };
+  let semClasse = 0;
+  for (const p of RI().posicoes) {
+    const v = saldoPos(p); if (!(v > 0)) continue;
+    if (p.tipo === 'previdencia') { coortes.push(...coortesPrev(p, v, base)); continue; }
+    if (p.venc && p.venc >= ymKey(base, 1)) { bonds.push({id:p.id, nome:p.nome, v, ano:Number(p.venc.slice(0, 4)), venc:p.venc, indexador:p.indexador || 'pre', taxa:p.taxa, valorVenc:p.valorVenc}); continue; }
+    const d = divisaoPos(p); if (!d) semClasse += v;
+    for (const [c, fr] of Object.entries(d || {pos:1})) add(c, v * fr);
+  }
+  const cx = totalCaixa(); if (cx.total) add('caixa', cx.total);
+  const V0 = fiisCarteira().reduce((s, f) => s + (f.valor || 0), 0) + (B0.fii || 0); delete B0.fii;
+  const shareBRL = cx.total ? Math.min(1, (cx.porMoeda.BRL || 0) / cx.total) : 1;
+  return {P, base, H, anos, desp, finNom, finFim, rec, fiiInc0, B0, bonds, coortes, V0, shareBRL, semClasse};
+}
+
+function alocAlvoPlano(){
+  const M = metaAtiva(); if (!M) return {pos:1};
+  const e = Object.entries(M.alvos).filter(([c, v]) => v > 0 && (c === 'fii' || classeOf(c)));
+  const s = e.reduce((a, [, v]) => a + v, 0); if (!s) return {pos:1};
+  return Object.fromEntries(e.map(([c, v]) => [c, v / s]));
+}
+
+function simPlano(Bs, o = {}){
+  const {P, base, H, anos, desp, finNom, rec, fiiInc0, B0, bonds, coortes, V0, shareBRL} = Bs;
+  const {pi, I, Imid} = caminhoInflacao(P, base, H);
+  const fases = P.fases.filter(f => f.inicio).map(f => ({...f})).sort((a, b) => a.inicio < b.inicio ? -1 : 1);
+  if (o.adia && fases.length) { const u = fases[fases.length - 1]; u.inicio = addMonths(u.inicio, 24); }
+  const F1 = fases.length ? Number(fases[0].inicio.slice(0, 4)) : base;
+  const dr = o.rent ? 0.01 : 0, kD = o.desp ? 0.9 : 1, gP = (Number(P.cresc.passiva) - (o.passiva ? 0.5 : 0)) / 100;
+  const g = k => (Number(P.cresc[k]) || 0) / 100;
+  const faseDe = y => fases.filter(f => f.inicio <= ymKey(y, 6)).length;
+  const mult = (fid, y) => { let tot = 0;
+    for (let m = 1; m <= 12; m++) { const k = ymKey(y, m); let pct = 100;
+      for (const f of fases) if (k >= f.inicio) { const a = (f.ajustes || []).find(x => x.fonte === fid); if (a) pct = Number(a.pct); }
+      tot += pct / 100; }
+    return tot / 12; };
+  const rC = (c, y) => {
+    if (c === 'caixa') return -(pi[y] / 100) / (1 + pi[y] / 100) * shareBRL;
+    let r = c === 'pos' ? realPos(P, y, pi) : (c === 'pre' || c === 'ipca') ? Number(P.jurosReal) / 100 : P.rent[c] !== undefined && P.rent[c] !== null ? Number(P.rent[c]) / 100 : 0;
+    return r - dr; };
+  const rDiv = (div, y) => Object.entries(div).reduce((s, [c, f]) => s + f * rC(c, y), 0);
+  const rBond = (b, y) => { const t = Number(b.taxa) || 0, inf = pi[y] / 100;
+    if (b.indexador === 'ipca') return (t ? t / 100 : Number(P.jurosReal) / 100) - dr;
+    if (b.indexador === 'cdi') { const cdi = (1 + realPos(P, y, pi)) * (1 + inf) - 1; return (1 + cdi * (t ? t / 100 : 1)) / (1 + inf) - 1 - dr; }
+    return (1 + (t ? t / 100 : Number(P.jurosReal) / 100 + inf)) / (1 + inf) - 1 - dr; };
+  const taxa = c => c === 'caixa' ? 0 : c === 'intl' ? P.impostos.exterior / 100 : (classeOf(c) || {}).grupo === 'rv' ? P.impostos.acoes / 100 : P.impostos.rf / 100;
+  let ordem = (P.ordem || []).filter(c => c === 'prev' || (classeOf(c) && c !== 'fii' && c !== 'caixa'));
+  if (!ordem.includes('prev')) ordem.unshift('prev');
+  ordem = [...new Set([...ordem, ...classesOrdenadas().map(c => c.id).filter(c => c !== 'fii' && c !== 'caixa'), 'caixa'])];
+  const al = alocAlvoPlano(), fimF = id => { const fi = P.filhas.find(x => x.id === id); return fi ? anoFimIndep(fi.indep) : 9999; };
+  const B = {...B0}, bs = bonds.map(b => ({...b})), cs = coortes.map(c => ({...c})), lib = {};
+  let V = V0, dV = 0;
+  const P0 = Object.values(B).reduce((s, v) => s + v, 0) + bs.reduce((s, b) => s + b.v, 0) + cs.reduce((s, c) => s + c.v, 0);
+  const rows = [];
+  for (const y of anos) {
+    const t = y - base;
+    if (o.extra && y === F1) B.pos = (B.pos || 0) + o.extra;
+    for (const c of Object.keys(B)) B[c] *= 1 + rC(c, y);
+    for (const b of bs) if (!b.feito) b.v *= 1 + rBond(b, y);
+    for (const c of cs) c.v *= 1 + rDiv(c.div, y);
+    const rf = Number(P.rent.fiiVal) / 100 - dr; V *= 1 + rf; dV *= 1 + rf;
+    for (const c of cs) if (c.eleg === y) lib[y] = (lib[y] || 0) + c.v;
+    // receitas
+    let trab = 0, lucros = 0, alug = 0, outras = 0, defL = 0, totL = 0, temL = false, baseInfL = false; const recDet = {};
+    for (const r of rec) {
+      if (r.cat === 'fii') continue;
+      if (r.cat === 'lucros' && o.lucrosMes !== undefined) {   // ponto de equilíbrio: troca o padrão dos anos não informados
+        temL = true; totL += r.padraoAno;
+        if (y === base && r.baseInf) baseInfL = true;
+        else { defL += r.porAno[y] || 0; const inf = r.infAno && r.infAno[y] ? r.infAno[y] / Imid[y] : 0; lucros += inf * (1 - P.impostos.lucros / 100); continue; }
+      }
+      let v = r.porAno[y] || 0; const inf = r.infAno && r.infAno[y] ? r.infAno[y] / Imid[y] : 0;   // informado no app: já é o valor do ano
+      if (!v && !inf) continue;
+      if (r.cat === 'trab') { v = v * mult(r.id, y) * Math.pow(1 + g('prolabore'), t) + inf; trab += v; }
+      else if (r.cat === 'lucros') { v = (v * Math.pow(1 + g('lucros'), t) + inf) * (1 - P.impostos.lucros / 100); lucros += v; }
+      else if (r.cat === 'alug') { v = v * Math.pow(1 + gP, t) + inf; alug += v; }
+      else { v += inf; outras += v; }
+      if (v) recDet[r.nome] = (recDet[r.nome] || 0) + v;
+    }
+    if (o.lucrosMes !== undefined) {
+      const fr = totL > 0 ? defL / totL : (baseInfL ? 0 : 1);
+      lucros += o.lucrosMes * 12 * fr * Math.pow(1 + g('lucros'), t) * (1 - P.impostos.lucros / 100);
+    }
+    for (const e of P.eventos) if (e.tipo === 'receita' && y >= (e.inicio || base) && y <= (e.fim || H)) {
+      const v = (Number(e.valor) || 0) * (e.categoria === 'aluguel' ? Math.pow(1 + gP, t) : 1);
+      if (e.categoria === 'aluguel') alug += v; else outras += v; recDet[e.nome] = (recDet[e.nome] || 0) + v; }
+    const fiiR = (fiiInc0 + dV * Number(P.rent.fiiProv) / 100) * Math.pow(1 + gP, t);
+    // despesas
+    const dg = {}; let despT = 0;
+    for (const d of desp) { let v = d.porAno[y] || 0; if (!v) continue; v *= Math.pow(1 + g(d.rj), t) * kD; dg[d.grupo] = (dg[d.grupo] || 0) + v; despT += v; }
+    const fin = (finNom[y] || 0) / Imid[y]; if (fin) { dg.__fin = fin; despT += fin; }
+    for (const e of P.eventos) {
+      if (e.tipo === 'receita' || y < (e.inicio || base) || y > Math.min(e.fim || H, e.filha ? fimF(e.filha) : H)) continue;
+      const rj = e.reajuste === 'saude' ? 'saude' : e.reajuste === 'educacao' ? 'educacao' : 'despesas';
+      const v = (Number(e.valor) || 0) * Math.pow(1 + g(rj), t) * kD, key = rj === 'educacao' ? 'filhas' : rj === 'saude' ? 'saude' : '__ev';
+      dg[key] = (dg[key] || 0) + v; despT += v;
+    }
+    // aportes de previdência (transferência: sai do caixa do ano, entra como nova coorte)
+    let contrib = 0;
+    for (const fu of P.previdencia.futuros || []) {
+      if (!fu.pos || y > (Number(fu.ate) || 0)) continue;
+      const pos = RI().posicoes.find(p => p.id === fu.pos), val = valorAporteFuturo(fu); if (!pos || !val) continue;
+      contrib += val; const data = ymKey(y, Number(fu.mes) || 12);
+      cs.push({pos:pos.id, nome:pos.nome, tipo: /vgbl/i.test(pos.subtipo || '') ? 'VGBL' : 'PGBL', div:divisaoPos(pos) || {pos:1}, v:val, contrib:val * I[y], eleg:elegivelPrev(data), data});
+    }
+    const recT = trab + lucros + alug + fiiR + outras, res = recT - despT;
+    let vencTot = 0;
+    for (const b of bs) if (!b.feito && b.ano === y) { vencTot += (b.valorVenc ? Number(b.valorVenc) / I[y] : b.v) * (1 - P.impostos.rf / 100); b.feito = true; b.v = 0; }
+    let livre = res - contrib, vencUsed = 0, prevNet = 0, vendNet = 0, extNet = 0, desc = 0;
+    if (livre < 0) { vencUsed = Math.min(vencTot, -livre); livre += vencUsed; }
+    if (livre < 0) {
+      let need = -livre;
+      for (const c of ordem) {
+        if (need <= 0.005) break;
+        if (c === 'prev') {
+          for (const x of cs.filter(x => x.eleg <= y && x.v > 0.005).sort((a, b) => (a.data || '0') < (b.data || '0') ? -1 : 1)) {
+            if (need <= 0.005) break;
+            const ganho = Math.max(0, 1 - x.contrib / (x.v * I[y])), tx = 0.10 * (x.tipo === 'VGBL' ? ganho : 1);
+            const g0 = Math.min(x.v, need / (1 - tx)), net = g0 * (1 - tx);
+            x.contrib *= (x.v - g0) / x.v; x.v -= g0; prevNet += net; need -= net;
+          }
+          continue;
+        }
+        const avail = B[c] || 0; if (avail <= 0.005) continue;
+        const tx = taxa(c), g0 = Math.min(avail, need / (1 - tx)), net = g0 * (1 - tx);
+        B[c] = avail - g0; need -= net; if (c === 'intl') extNet += net; else vendNet += net;
+      }
+      desc = Math.max(0, need); livre = 0;
+    }
+    const aplicar = Math.max(0, livre) + (vencTot - vencUsed);
+    if (aplicar > 0) for (const [c, f] of Object.entries(al)) { if (c === 'fii') { V += aplicar * f; dV += aplicar * f; } else B[c] = (B[c] || 0) + aplicar * f; }
+    const prevT = cs.reduce((s, c) => s + c.v, 0);
+    const Pt = Object.values(B).reduce((s, v) => s + v, 0) + bs.reduce((s, b) => s + (b.feito ? 0 : b.v), 0) + prevT;
+    rows.push({y, ph:faseDe(y), trab, lucros, alug, fii:fiiR, outras, recDet, rec:recT, passiva:alug + fiiR, dg, desp:despT, fin, res, contrib,
+      vencTot, vencUsed, prevNet, vendNet, extNet, desc, saque:vencUsed + prevNet + vendNet + extNet, P:Pt, V, prev:prevT, Imid:Imid[y], pi:pi[y]});
+  }
+  const fim = (rows.find(r => r.desc > 1) || {}).y || null;
+  const p32 = F1 > base ? (rows.find(r => r.y === F1 - 1) || {}).P : P0;
+  return {rows, fim, F1, fases, base, H, p32, P0, lib, pi, I, Imid};
+}
+
+let planoCen = {adia:false, desp:false, rent:false, passiva:false};
+function planoCalc(){
+  const Bs = planoBase(), R = simPlano(Bs, planoCen);
+  R.Bs = Bs;
+  if (R.fim) {
+    let lo = 0, hi = 5e8;
+    for (let i = 0; i < 48; i++) { const mid = (lo + hi) / 2; if (simPlano(Bs, {...planoCen, extra:mid}).fim) lo = mid; else hi = mid; }
+    R.extraNec = hi; R.nec = R.p32 + hi;
+    const n = Math.max(1, R.F1 - R.base), r = Number(Bs.P.jurosReal) / 100;
+    let fv = 0; for (let j = 0; j < n; j++) fv += Math.pow(1 + r, j);
+    R.aporteAnual = hi / fv; R.nAnos = R.F1 - R.base;
+  } else R.nec = null;
+  // ponto de equilíbrio dos lucros: menor distribuição mensal (reais de hoje) que mantém o plano coberto até o horizonte
+  const lucL = Bs.rec.filter(r => r.cat === 'lucros'), atualMes = lucL.reduce((a, r) => a + r.padraoAno, 0) / 12;
+  const fimCom = x => simPlano(Bs, {...planoCen, lucrosMes:x}).fim;
+  let eq = 0;
+  if (fimCom(0)) { let lo = 0, hi = Math.max(50000, atualMes * 4), n = 0; while (fimCom(hi) && n++ < 12) hi *= 2;
+    if (fimCom(hi)) eq = null;   // nem com muito mais lucro: o problema está em outra premissa
+    else { for (let i = 0; i < 32; i++) { const mid = (lo + hi) / 2; if (fimCom(mid)) lo = mid; else hi = mid; } eq = hi; } }
+  R.eq = {mes:eq, atualMes, desde: lucL.some(r => r.baseInf) ? R.base + 1 : R.base, temLinha:lucL.length > 0,
+    anosInf:[...new Set(lucL.flatMap(r => Object.keys(r.infAno || {})))].map(Number).sort((a, b) => a - b)};
+  return R;
+}
+
+/* ---------- interface ---------- */
+let planoView = 'resumo', planoNom = false, planoMensal = true, planoSel = null, planoOpen = new Set(['ano-0']), planoFocusTentou = false;
+const COR_PL = {trab:'#878787', lucros:'#6a4ce2', alug:'#f47230', fii:'#00b894', saque:'#b8893b', venc:'#257de0', prev:'#d4537e', vend:'#f47230', ext:'#b8893b'};
+const NOME_GRUPO_PL = g => g === '__fin' ? 'Financiamento da casa' : g === '__ev' ? 'Viagens e outros eventos' : (GRUPOS_D.find(x => x.id === g) || {nome:g}).nome;
+const planoConfigurado = () => RPL().fases.length || RPL().filhas.length || RPL().eventos.length;
+
+function renderPlano(view){
+  normalizarPlano(RPL());
+  view.innerHTML = `<div class="seg pl-seg" role="tablist">${[['resumo','Resumo'],['ano','Ano a ano'],['saques','Saques'],['premissas','Premissas']].map(([v, t]) =>
+    `<button role="tab" data-pv="${v}" aria-selected="${planoView === v}">${t}</button>`).join('')}</div><div id="pbody"></div>`;
+  view.querySelectorAll('[data-pv]').forEach(b => b.addEventListener('click', () => { planoView = b.dataset.pv; renderPlano(view); }));
+  const body = view.querySelector('#pbody');
+  if (planoView === 'premissas') renderPlanoPremissas(body);
+  else { const R = planoCalc(); ({resumo:renderPlanoResumo, ano:renderPlanoAno, saques:renderPlanoSaques}[planoView])(body, R); }
+  focusAuto(view);
+}
+
+function focusAuto(view){
+  const P = RPL(), velho = !P.inflacao.atualizadoEm || daysSince(P.inflacao.atualizadoEm) > 7;
+  if (!velho || planoFocusTentou || !navigator.onLine) return;
+  planoFocusTentou = true;
+  const gen = viewGen;
+  buscarFocus().then(async ok => { if (!ok) return; await save(); if (currentTab === 'plano' && gen === viewGen) renderPlano(view); }).catch(() => {});
+}
+async function buscarFocus(){
+  const filtro = encodeURIComponent("(Indicador eq 'IPCA' or Indicador eq 'Selic') and baseCalculo eq 0");
+  const url = 'https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/odata/ExpectativasMercadoAnuais?$top=400&$orderby=Data%20desc&$format=json&$select=Indicador,Data,DataReferencia,Mediana&$filter=' + filtro;
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const r = await fetch(url, {signal:ctl.signal}); if (!r.ok) throw new Error('http');
+    const j = await r.json(), out = {IPCA:{}, Selic:{}}, data = {};
+    for (const v of j.value || []) {
+      if (!(v.Indicador in out)) continue;
+      if (!data[v.Indicador]) data[v.Indicador] = v.Data;
+      if (v.Data !== data[v.Indicador]) continue;
+      const ano = Number(v.DataReferencia), med = Number(v.Mediana);
+      if (ano >= 2000 && Number.isFinite(med) && med > -10 && med < 60) out[v.Indicador][ano] = med;
+    }
+    if (!Object.keys(out.IPCA).length) throw new Error('vazio');
+    const P = RPL(), base = anoBaseP();
+    P.inflacao.focus = Object.fromEntries(Object.entries(out.IPCA).filter(([a]) => Number(a) >= base));
+    P.selic.focus = Object.fromEntries(Object.entries(out.Selic).filter(([a]) => Number(a) >= base - 1));
+    P.inflacao.atualizadoEm = todayISO(); P.inflacao.dataFocus = data.IPCA || null;
+    return true;
+  } finally { clearTimeout(tm); }
+}
+
+function idadesPlano(){
+  const P = RPL(), out = [];
+  for (const p of P.pessoas) if (p.nasc) for (const a of [70, 80, 90, 100]) { const y = Number(p.nasc) + a; out.push({y, txt:`${p.nome} ${a}`}); }
+  return out;
+}
+function marcosPlano(R){
+  const P = RPL(), m = {}, push = (y, t) => { (m[y] = m[y] || []).push(t); };
+  R.fases.forEach((f, i) => push(Number(f.inicio.slice(0, 4)), `${f.nome || 'Fase ' + (i + 1)}${f.descricao ? ' · ' + f.descricao : ''}`));
+  for (const fi of P.filhas) if (fi.indep) push(anoEfeitoIndep(fi.indep), `${fi.nome} independente`);
+  if (R.Bs.finFim) push(Number(R.Bs.finFim.slice(0, 4)) + 1, 'sem financiamento');
+  for (const a of idadesPlano()) push(a.y, a.txt);
+  return m;
+}
+function textoHorizonte(R){
+  const P = RPL(), id = P.pessoas.filter(p => p.nasc).map(p => ({p, a:R.H - Number(p.nasc)})).sort((a, b) => b.a - a.a)[0];
+  return `Horizonte: dez/${R.H}${id ? `, quando ${esc(id.p.nome)} completa ${id.a} anos` : ''}`;
+}
+function avisosPlano(R){
+  const av = [];
+  const sem = R.Bs.coortes.filter(c => c.semHist).map(c => c.nome);
+  if (sem.length) av.push(`Previdência sem histórico de aportes (${sem.map(esc).join(', ')}): o saldo é tratado como liberado a 10% só em ${R.base + 10}. Lance os aportes em Premissas → Previdência.`);
+  for (const fu of RPL().previdencia.futuros || []) if (!valorAporteFuturo(fu)) { const p = RI().posicoes.find(x => x.id === fu.pos); av.push(`Informe o valor do aporte anual de ${esc(p ? p.nome : 'previdência')} em Premissas → Previdência.`); }
+  const med = R.Bs.rec.filter(r => /^média|^último/.test(r.origem) && r.cat !== 'fii');
+  if (med.length) av.push(`Sem previsão no app para ${med.map(r => esc(r.nome)).join(', ')}: o plano usa ${med.map(r => fmtBRL(Math.round(r.porAno[R.base])) + '/ano').join(', ')} (${esc(med[0].origem)}). Confira em Premissas → Renda de partida.`);
+  if (R.Bs.semClasse > 1) av.push(`${fmtBRL(R.Bs.semClasse)} em investimentos sem classe entram como pós-fixada.`);
+  if (!planoConfigurado()) av.push('Fases, família e eventos ainda não foram definidos: importe o pacote do plano ou preencha em Premissas → Fases e família.');
+  return av;
+}
+const fmtMiR = v => `R$ ${miBR(v)} mi`;
+
+function renderPlanoResumo(body, R){
+  const rows = R.rows, last = rows[rows.length - 1], fo = RPL().fases.filter(f => f.inicio).sort((a, b) => a.inicio < b.inicio ? -1 : 1), u = fo[fo.length - 1];
+  const chip = (k, t) => `<button class="pl-chip" data-k="${k}" aria-pressed="${planoCen[k]}">${t}</button>`;
+  body.innerHTML = `
+    <section class="card">
+      <p class="small muted" style="margin:0">Plano de usufruto · valores de hoje</p>
+      <div class="pl-st ${R.fim ? 'warn-t' : 'ok-t'}">${R.fim ? (R.fim === R.base ? `Falta dinheiro já em ${R.base}` : `Cobre as despesas até ${R.fim - 1}`) : `Cobre as despesas até ${R.H}`}</div>
+      <p class="small muted" style="margin:2px 0 12px">${textoHorizonte(R)}</p>
+      <div class="pl-tiles">
+        <div><span>Carteira de saque projetada para jan/${R.F1}</span><b>${fmtMiR(R.p32)}</b><span>${R.nec ? 'necessária: ' + fmtMiR(R.nec) : 'suficiente para o plano'}</span></div>
+        <div><span>Para cobrir até ${R.H}</span>${R.nec ? (R.nAnos > 0 ? `<b>+ R$ ${milBR(R.aporteAnual / 1000)} mil/ano</b><span>de aporte extra de ${R.base} a ${R.F1 - 1}</span>` : `<b>+ ${fmtMiR(R.extraNec)}</b><span>a mais na carteira hoje</span>`) : `<b>Sobra ${fmtMiR(last.P)}</b><span>na carteira de saque em ${R.H}</span>`}</div>
+      </div>
+      <p class="small muted" style="margin:14px 0 6px">E se…</p>
+      <div class="pl-chips">${u ? chip('adia', `${esc(u.nome || 'Última fase')} em ${parseYM(u.inicio).y + 2}`) : ''}${chip('desp', 'Despesas −10%')}${chip('rent', 'Rentabilidade −1 p.p.')}${chip('passiva', 'Renda passiva −0,5 p.p.')}</div>
+      ${avisosPlano(R).map(a => `<p class="note warn" style="margin-top:10px">${a}</p>`).join('')}
+    </section>
+    ${folgaLucrosHTML(R)}
+    <section class="card"><h2>Linha do tempo</h2>${linhaTempoSVG(R)}</section>
+    <section class="card"><div class="g-head"><h2>Cobertura das despesas</h2><span class="small muted">R$ mil por ano</span></div>
+      <div id="plCob">${coberturaSVG(R)}</div>
+      ${legenda([['Pró-labores', COR_PL.trab], ['Lucros', COR_PL.lucros], ['Aluguéis', COR_PL.alug], ['FIIs', COR_PL.fii], ['Saques', COR_PL.saque], ['Descoberto', 'var(--danger)']])}
+      <p class="small muted" id="plSel" aria-live="polite" style="margin:8px 0 0">${selTexto(R)}</p></section>
+    <section class="card"><div class="g-head"><h2>Patrimônio financeiro projetado</h2><span class="small muted">R$ mi</span></div>${patrimonioSVG(R)}
+      ${legenda([['Carteira de saque', COR_PL.saque], ['FIIs (não são vendidos)', COR_PL.fii]])}</section>
+    <section class="card"><h2>Por fase · média por ano</h2>${porFaseHTML(R)}</section>`;
+  body.querySelectorAll('.pl-chip').forEach(b => b.addEventListener('click', () => { planoCen[b.dataset.k] = !planoCen[b.dataset.k]; renderPlano(document.getElementById('view')); }));
+  ligarBarras(body, R);
+  registrarFolga(R);
+}
+const semCenario = () => !Object.values(planoCen).some(Boolean);
+// guarda, mês a mês, o mínimo e a distribuição considerada (só no cenário base) para acompanhar a folga
+function registrarFolga(R){
+  if (!semCenario() || !R.eq || R.eq.mes === null) return;
+  const P = RPL(), k = currentYM(), novo = {eq:Math.round(R.eq.mes), atual:Math.round(R.eq.atualMes)}, ant = (P.histEq || {})[k];
+  if (ant && Math.abs(ant.eq - novo.eq) < 50 && Math.abs(ant.atual - novo.atual) < 50) return;
+  P.histEq = P.histEq || {}; P.histEq[k] = novo; save();
+}
+function folgaLucrosHTML(R){
+  const e = R.eq; if (!e) return '';
+  if (e.mes === null) return `<section class="card"><div class="g-head"><h2>Folga nos lucros</h2></div><p class="small" style="margin:0">Nem com uma distribuição muito maior o plano cobre até ${R.H}. Confira as premissas, como o imposto sobre os lucros.</p></section>`;
+  const mil = v => { const n = v / 1000; return `R$ ${fmtNum(n, Math.abs(n - Math.round(n)) < 0.05 ? 0 : 1)} mil`; };
+  if (e.mes === 0) return `<section class="card"><div class="g-head"><h2>Folga nos lucros</h2></div><p class="small" style="margin:0">O plano cobre as despesas até ${R.H} mesmo sem distribuição de lucros${semCenario() ? '' : ', com os cenários ativos'}.</p></section>`;
+  const folga = e.atualMes - e.mes, max = Math.max(e.atualMes, e.mes) * 1.25 || 1;
+  const hist = Object.entries(RPL().histEq || {}).sort((a, b) => a[0] < b[0] ? 1 : -1).slice(0, 6);
+  return `<section class="card"><div class="g-head"><h2>Folga nos lucros</h2><span class="small muted">por mês, em reais de hoje</span></div>
+    <div class="al-h"><span>Distribuição considerada</span><b style="white-space:nowrap">${mil(e.atualMes)}</b></div>
+    <div class="al-h" style="margin-top:4px"><span>Mínimo para cobrir até ${R.H}</span><b style="white-space:nowrap">${mil(e.mes)}</b></div>
+    <div class="al-tr" style="margin:10px 0 6px"><i style="width:${Math.min(100, e.atualMes / max * 100).toFixed(1)}%;background:${COR_PL.lucros}"></i><b style="left:calc(${Math.min(100, e.mes / max * 100).toFixed(1)}% - 1px)"></b></div>
+    <p class="${folga >= 0 ? 'ok-t' : 'bad-t'}" style="margin:0;font-weight:600">${folga >= 0 ? `Folga de ${mil(folga)} por mês${e.atualMes ? ` (${fmtNum(folga / e.atualMes * 100, 0)}%)` : ''}` : `Faltam ${mil(-folga)} por mês`}</p>
+    <p class="small muted" style="margin:6px 0 0">Barra: distribuição. Traço: mínimo.${e.desde > R.base ? ` Vale a partir de ${e.desde}; ${R.base} segue o valor informado no app.` : ''}${e.anosInf.length ? ` Os anos informados na aba Receitas (${e.anosInf.join(', ')}) ficam como estão.` : ''} Calculado com as premissas atuais${semCenario() ? '' : ' e os cenários de "E se…" ativos'}.</p>
+    ${hist.length > 1 ? `<p class="pl-sb">Mês a mês</p><div class="mini">${hist.map(([k, h]) => `<div><span>${ymC(k)}</span><span>mínimo ${mil(h.eq)} · considerada ${mil(h.atual)}</span></div>`).join('')}</div>` : ''}
+  </section>`;
+}
+function selTexto(R){
+  const x = planoSel === null ? null : R.rows.find(r => r.y === planoSel);
+  if (!x) return 'Toque num ano para ver os valores.';
+  return `${x.y} · despesas R$ ${milBR(x.desp / 1000)} mil · renda R$ ${milBR(x.rec / 1000)} mil · saques R$ ${milBR(x.saque / 1000)} mil${x.desc > 1 ? ' · descoberto R$ ' + milBR(x.desc / 1000) + ' mil' : ''}`;
+}
+function ligarBarras(body, R){
+  body.querySelectorAll('.pl-bar').forEach(g => { const pick = () => { planoSel = Number(g.dataset.y); body.querySelector('#plCob').innerHTML = coberturaSVG(R); body.querySelector('#plSel').textContent = selTexto(R); ligarBarras(body, R); body.querySelector(`.pl-bar[data-y="${planoSel}"]`)?.focus(); };
+    g.addEventListener('click', pick); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }); });
+}
+const niceMax = v => { if (!(v > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(v / 4))); for (const s of [1, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (s * p * 4 >= v) return s * p * 4; return v; };
+const X0P = 36, WP = 300;
+function eixoY(max, top, H, fmt){ let g = ''; for (let i = 0; i <= 4; i++) { const v = max * i / 4, y = top + H - H * i / 4;
+  g += `<line x1="${X0P}" x2="${X0P + WP}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="0.6"/><text x="${X0P - 4}" y="${(y + 3.5).toFixed(1)}" class="ax" text-anchor="end">${fmt(v)}</text>`; } return g; }
+function eixoX(anos, x, y, ultimo){ const marcas = [...new Set([anos[0], ...anos.filter(a => a % 10 === 0 && a - anos[0] >= 4 && anos[anos.length - 1] - a >= 6)])];
+  return marcas.map(a => `<text x="${x(a).toFixed(1)}" y="${y}" class="ax" text-anchor="middle">${a}</text>`).join('') + `<text x="${X0P + WP}" y="${y}" class="ax" text-anchor="end">${ultimo}</text>`; }
+
+function linhaTempoSVG(R){
+  const P = RPL(), segs = [];
+  if (R.F1 > R.base) segs.push({nome:'Acumulação', a:R.base, b:R.F1});
+  R.fases.forEach((f, i) => { const a = Number(f.inicio.slice(0, 4)), b = i + 1 < R.fases.length ? Number(R.fases[i + 1].inicio.slice(0, 4)) : R.H + 1; segs.push({nome:f.nome || 'Fase ' + (i + 1), a, b}); });
+  if (!segs.length) segs.push({nome:'Projeção', a:R.base, b:R.H + 1});
+  const pesos = segs.map(s => Math.max(3, Math.min(s.b - s.a, 8))), tot = pesos.reduce((x, y) => x + y, 0);
+  const bx = [10]; pesos.forEach(p => bx.push(bx[bx.length - 1] + p / tot * 320));
+  const xt = y => { for (let i = 0; i < segs.length; i++) if (y <= segs[i].b) return bx[i] + (y - segs[i].a) / (segs[i].b - segs[i].a) * (bx[i + 1] - bx[i]); return 330; };
+  const cores = [['#d7d4cb', '#2c2c2c'], ['#9FE1CB', '#085041'], ['#5DCAA5', '#04342C'], ['#1D9E75', '#04342C'], ['#0F6E56', '#ffffff']];
+  let s = segs.map((g, i) => { const c = g.nome === 'Acumulação' ? cores[0] : cores[Math.min(4, i + (R.F1 > R.base ? 0 : 1))], cx = (bx[i] + bx[i + 1] - 2) / 2;
+    return `<rect x="${bx[i].toFixed(1)}" y="6" width="${(bx[i + 1] - bx[i] - 2).toFixed(1)}" height="36" rx="4" fill="${c[0]}"/><text x="${cx.toFixed(1)}" y="21" text-anchor="middle" style="font-size:11px;fill:${c[1]}">${esc(g.nome)}</text><text x="${cx.toFixed(1)}" y="35" text-anchor="middle" style="font-size:11px;fill:${c[1]}">${g.a}–${g.b - 1}</text>`; }).join('');
+  const marcos = [];
+  for (const fi of P.filhas) if (fi.indep) marcos.push({y:parseYM(fi.indep).y + parseYM(fi.indep).m / 12, txt:`${fi.nome} independente · ${ymC(fi.indep)}`});
+  if (R.Bs.finFim) marcos.push({y:parseYM(R.Bs.finFim).y + parseYM(R.Bs.finFim).m / 12, txt:`Última parcela do financiamento · ${ymC(R.Bs.finFim)}`});
+  for (const a of idadesPlano()) if (a.y >= R.base && a.y <= R.H && /100$/.test(a.txt)) marcos.push({y:a.y + 0.5, txt:`${a.txt} anos · ${a.y}`});
+  marcos.sort((a, b) => a.y - b.y);
+  let lastX = -99, nivel = 0;
+  marcos.forEach((m, i) => { const x = Math.min(328, xt(m.y)); nivel = x - lastX < 18 ? (nivel + 1) % 2 : 0; lastX = x; const cy = 58 + nivel * 18;
+    s += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="42" y2="${cy - 8}" stroke="var(--muted)" stroke-width="0.75"/><circle cx="${x.toFixed(1)}" cy="${cy}" r="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="0.75"/><text x="${x.toFixed(1)}" y="${cy + 4}" text-anchor="middle" style="font-size:11px;fill:var(--text)">${i + 1}</text>`; });
+  return `<svg viewBox="0 0 340 ${marcos.length ? 88 : 48}" class="chart" role="img" aria-label="Linha do tempo de ${R.base} a ${R.H}">${s}</svg>
+    ${marcos.length ? `<ol class="pl-ol">${marcos.map((m, i) => `<li><b>${i + 1}</b>${esc(m.txt)}</li>`).join('')}</ol>` : ''}`;
+}
+function coberturaSVG(R){
+  const rows = R.rows, n = rows.length, bw = WP / n, top = 8, H = 132;
+  const max = niceMax(Math.max(...rows.map(x => Math.max(x.desp, x.rec + x.saque + x.desc))) / 1000), sy = v => top + H - v / 1000 / max * H;
+  let s = eixoY(max, top, H, v => milBR(v));
+  rows.forEach((x, i) => { let acc = 0; const bx = X0P + i * bw + 0.6;
+    let g = `<g class="pl-bar" data-y="${x.y}" role="button" tabindex="0" aria-label="${x.y}: despesas ${milBR(x.desp / 1000)} mil, renda ${milBR(x.rec / 1000)} mil, saques ${milBR(x.saque / 1000)} mil">`;
+    [[x.trab, COR_PL.trab], [x.lucros, COR_PL.lucros], [x.alug + x.outras, COR_PL.alug], [x.fii, COR_PL.fii], [x.saque, COR_PL.saque], [x.desc, 'var(--danger)']].forEach(([v, c]) => {
+      if (!(v > 1)) return; const y1 = sy(acc + v), h = sy(acc) - y1; g += `<rect x="${bx.toFixed(1)}" y="${y1.toFixed(1)}" width="${Math.max(1, bw - 1.2).toFixed(1)}" height="${h.toFixed(1)}" fill="${c}"/>`; acc += v; });
+    if (x.y === planoSel) g += `<rect x="${(bx - 1).toFixed(1)}" y="${(sy(acc) - 1).toFixed(1)}" width="${(bw + 0.8).toFixed(1)}" height="${(top + H - sy(acc) + 1).toFixed(1)}" fill="none" stroke="var(--text)" stroke-width="1"/>`;
+    s += g + `<rect x="${(X0P + i * bw).toFixed(1)}" y="${top}" width="${bw.toFixed(1)}" height="${H}" fill="transparent"/></g>`; });
+  s += `<polyline points="${rows.map((x, i) => `${(X0P + i * bw + bw / 2).toFixed(1)},${sy(x.desp).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--text)" stroke-width="1.5" stroke-linejoin="round" pointer-events="none"/>`;
+  R.fases.forEach(f => { const i = Number(f.inicio.slice(0, 4)) - R.base; if (i > 0 && i < n) s += `<line x1="${(X0P + i * bw).toFixed(1)}" x2="${(X0P + i * bw).toFixed(1)}" y1="${top}" y2="${top + H}" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="0.75" pointer-events="none"/>`; });
+  s += eixoX(rows.map(r => r.y), a => X0P + (a - R.base) * bw + bw / 2, top + H + 15, R.H);
+  return `<svg viewBox="0 0 340 ${top + H + 20}" class="chart" role="group" aria-label="Cobertura das despesas por ano">${s}</svg>`;
+}
+function patrimonioSVG(R){
+  const rows = R.rows, n = rows.length, bw = WP / n, top = 8, H = 96, max = niceMax(Math.max(...rows.map(x => x.P + x.V)) / 1e6);
+  const sy = v => top + H - v / 1e6 / max * H, xp = i => X0P + i * bw + bw / 2, pts = f => rows.map((x, i) => `${xp(i).toFixed(1)},${sy(f(x)).toFixed(1)}`).join(' ');
+  let s = eixoY(max, top, H, v => fmtNum(v, max < 4 ? 1 : 0));
+  s += `<polygon points="${xp(0).toFixed(1)},${sy(0)} ${pts(x => x.P + x.V)} ${xp(n - 1).toFixed(1)},${sy(0)}" fill="${COR_PL.fii}" fill-opacity="0.85"/>`;
+  s += `<polygon points="${xp(0).toFixed(1)},${sy(0)} ${pts(x => x.P)} ${xp(n - 1).toFixed(1)},${sy(0)}" fill="${COR_PL.saque}"/>`;
+  if (R.fim) { const i = rows.findIndex(x => x.y === R.fim), x = xp(i), dir = x > 220;
+    s += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${top}" y2="${top + H}" stroke="var(--danger)" stroke-dasharray="3 3"/><text x="${(dir ? x - 4 : x + 4).toFixed(1)}" y="${top + 10}" text-anchor="${dir ? 'end' : 'start'}" style="font-size:11px;fill:var(--danger)">carteira de saque acaba em ${R.fim}</text>`; }
+  s += eixoX(rows.map(r => r.y), a => X0P + (a - R.base) * bw + bw / 2, top + H + 15, R.H);
+  return `<svg viewBox="0 0 340 ${top + H + 20}" class="chart" role="img" aria-label="Carteira de saque e FIIs projetados">${s}</svg>`;
+}
+function secoesPlano(R){
+  const out = [];
+  if (R.F1 > R.base) out.push({nome:'Acumulação', a:R.base, b:R.F1 - 1});
+  R.fases.forEach((f, i) => { const a = Number(f.inicio.slice(0, 4)), b = i + 1 < R.fases.length ? Number(R.fases[i + 1].inicio.slice(0, 4)) - 1 : R.H; if (b >= a) out.push({nome:f.nome || 'Fase ' + (i + 1), a, b}); });
+  if (!out.length) out.push({nome:'Projeção', a:R.base, b:R.H});
+  return out;
+}
+function porFaseHTML(R){
+  return secoesPlano(R).filter(s => s.nome !== 'Acumulação').map(s => { const L = R.rows.filter(x => x.y >= s.a && x.y <= s.b), m = f => L.reduce((t, x) => t + f(x), 0) / L.length / 1000;
+    return `<div class="pl-fase"><div class="al-h"><span>${esc(s.nome)} · ${s.a}–${s.b}</span><span>despesas R$ ${milBR(m(x => x.desp))} mil</span></div>
+      <div class="al-h small muted"><span>renda R$ ${milBR(m(x => x.rec))} mil</span><span>saques R$ ${milBR(m(x => x.saque + x.desc))} mil</span></div></div>`; }).join('') || '<p class="small muted">Defina as fases em Premissas → Fases e família.</p>';
+}
+
+// Ano a ano no formato da planilha: despesa familiar, renda passiva e diferença
+function renderPlanoAno(body, R){
+  const fator = x => (planoNom ? x.Imid : 1) / (planoMensal ? 12 : 1), u = planoMensal ? 'mês' : 'ano', marcos = marcosPlano(R);
+  const V = R.rows.map(x => ({x, d:x.desp * fator(x), r:x.passiva * fator(x)}));
+  const top = 8, H = 118, bw = WP / V.length, max = niceMax(Math.max(...V.map(v => Math.max(v.d, v.r))) / 1000);
+  const sy = v => top + H - v / 1000 / max * H, xc = i => X0P + i * bw + bw / 2;
+  let s = eixoY(max, top, H, v => milBR(v));
+  V.forEach((v, i) => { s += `<line x1="${xc(i).toFixed(1)}" x2="${xc(i).toFixed(1)}" y1="${sy(v.d).toFixed(1)}" y2="${sy(v.r).toFixed(1)}" stroke="${v.d > v.r ? '#e3a849' : '#97c459'}" stroke-width="${Math.max(1, bw - 0.8).toFixed(1)}" stroke-opacity="0.75"/>`; });
+  const pl = (f, c) => `<polyline points="${V.map((v, i) => `${xc(i).toFixed(1)},${sy(f(v)).toFixed(1)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="1.75" stroke-linejoin="round"/>`;
+  s += pl(v => v.d, '#d85a30') + pl(v => v.r, COR_PL.fii) + eixoX(R.rows.map(r => r.y), a => X0P + (a - R.base) * bw + bw / 2, top + H + 15, R.H);
+  const tg = (k, on, t) => `<button type="button" data-${k} aria-selected="${on}">${t}</button>`;
+  body.innerHTML = `<section class="card">
+    <div class="pl-tgs"><div class="seg pl-mini">${tg('nom="0"', !planoNom, 'R$ de hoje')}${tg('nom="1"', planoNom, 'Nominais')}</div><div class="seg pl-mini">${tg('mes="1"', planoMensal, 'Mensal')}${tg('mes="0"', !planoMensal, 'Anual')}</div></div>
+    <p class="small muted" style="margin:0">Tabela em R$ por ${u}, gráfico em R$ mil · ${planoNom ? 'valores de cada ano, com a inflação projetada' : 'em reais de hoje'}</p>
+    <svg viewBox="0 0 340 ${top + H + 20}" class="chart" role="img" aria-label="Despesa familiar e renda passiva por ano">${s}</svg>
+    ${legenda([['Despesa familiar', '#d85a30'], ['Renda passiva', COR_PL.fii], ['Falta', '#e3a849'], ['Sobra', '#97c459']])}
+    <div class="pl-gr pl-hd"><span>Ano</span><span>Despesa</span><span>Renda passiva</span><span>Diferença</span></div>
+    <div id="plTab">${secoesPlano(R).map((sc, i) => { const L = V.filter(v => v.x.y >= sc.a && v.x.y <= sc.b), mg = L.reduce((t, v) => t + v.d - v.r, 0) / L.length, key = 'ano-' + i, o = planoOpen.has(key);
+      return `<button class="pl-sec" data-sec="${key}" aria-expanded="${o}"><span><b>${esc(sc.nome)} · ${sc.a}–${sc.b}</b><span class="small muted">${mg > 0 ? 'falta' : 'sobra'} média de ${milBR(Math.abs(mg))} por ${u}</span></span><span class="muted" aria-hidden="true">${o ? '▴' : '▾'}</span></button>` +
+        (o ? L.map(v => linhaAno(v, marcos, fator, u)).join('') : ''); }).join('')}</div>
+    <p class="small muted" style="margin:10px 0 0">Toque num ano para ver de onde vem a renda e como a diferença é coberta.</p></section>`;
+  body.querySelectorAll('[data-nom]').forEach(b => b.addEventListener('click', () => { planoNom = b.dataset.nom === '1'; renderPlanoAno(body, R); }));
+  body.querySelectorAll('[data-mes]').forEach(b => b.addEventListener('click', () => { planoMensal = b.dataset.mes === '1'; renderPlanoAno(body, R); }));
+  body.querySelectorAll('[data-sec]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.sec; planoOpen.has(k) ? planoOpen.delete(k) : planoOpen.add(k); renderPlanoAno(body, R); body.querySelector(`[data-sec="${k}"]`)?.focus(); }));
+  body.querySelectorAll('[data-ano]').forEach(b => b.addEventListener('click', () => { const k = 'y' + b.dataset.ano; planoOpen.has(k) ? planoOpen.delete(k) : planoOpen.add(k); renderPlanoAno(body, R); body.querySelector(`[data-ano="${b.dataset.ano}"]`)?.focus(); }));
+}
+function linhaAno(v, marcos, fator, u){
+  const x = v.x, dif = v.d - v.r, o = planoOpen.has('y' + x.y), f = fator(x), k = val => milBR(val * f);
+  const rw = (a, b, cls) => `<div class="al-h small"><span>${a}</span><span${cls ? ` class="${cls}"` : ''}>${b}</span></div>`;
+  const tags = marcos[x.y] || [];
+  let det = '';
+  if (o) {
+    const grupos = Object.entries(x.dg).sort((a, b) => b[1] - a[1]), sobra = Math.max(0, x.res - x.contrib) + (x.vencTot - x.vencUsed);
+    det = `<div class="pl-det">
+      <p class="pl-sb">Renda passiva</p>${rw('Aluguéis', k(x.alug))}${rw('Proventos de FIIs', k(x.fii))}
+      <p class="pl-sb">Despesas</p>${grupos.map(([g, val]) => rw(esc(NOME_GRUPO_PL(g)), k(val))).join('')}
+      <p class="pl-sb">${dif > 0 ? 'A diferença é coberta por' : 'Outras rendas do ano'}</p>
+      ${x.trab > 1 ? rw('Pró-labores', k(x.trab)) : ''}${x.lucros > 1 ? rw('Distribuição de lucros', k(x.lucros)) : ''}${x.outras > 1 ? rw('Outras receitas', k(x.outras)) : ''}
+      ${x.vencUsed > 1 ? rw('Vencimentos de títulos', k(x.vencUsed)) : ''}${x.prevNet > 1 ? rw('Previdência liberada a 10%', k(x.prevNet)) : ''}${x.vendNet > 1 ? rw('Vendas de investimentos', k(x.vendNet)) : ''}${x.extNet > 1 ? rw('Recursos do exterior', k(x.extNet)) : ''}${x.desc > 1 ? rw('Descoberto', k(x.desc), 'bad-t') : ''}
+      ${x.trab + x.lucros + x.outras + x.saque + x.desc < 1 && dif > 0 ? '<p class="small muted" style="margin:0">—</p>' : ''}
+      ${x.contrib > 1 || sobra > 1 ? `<p class="pl-sb">Destino do que sobra</p>${x.contrib > 1 ? rw('Aportes de previdência', k(x.contrib)) : ''}${sobra > 1 ? rw('Aplicado nos investimentos, pela meta', k(sobra), 'ok-t') : ''}` : ''}
+      <p class="pl-sb">Patrimônio no fim do ano</p>${rw('Carteira de saque', fmtMiR(x.P * (planoNom ? x.Imid : 1)))}${rw('FIIs', fmtMiR(x.V * (planoNom ? x.Imid : 1)))}
+      ${planoNom ? `<p class="small muted" style="margin:4px 0 0">Inflação projetada no ano: ${fmtNum(x.pi, 1)}%</p>` : ''}</div>`;
+  }
+  return `<button class="pl-gr pl-yr${tags.length ? ' mk' : ''}" data-ano="${x.y}" aria-expanded="${o}"><span>${x.y}</span><span>${milBR(v.d)}</span><span>${milBR(v.r)}</span><span class="${dif > 0 ? 'warn-t' : 'ok-t'}">${dif > 0 ? 'falta' : 'sobra'} ${milBR(Math.abs(dif))}</span>${tags.length ? `<span class="pl-tag">${tags.map(esc).join(' · ')}</span>` : ''}</button>${det}`;
+}
+
+function renderPlanoSaques(body, R){
+  const S = R.rows.filter(x => x.y >= R.F1), n = S.length || 1, bw = WP / n, top = 8, H = 104;
+  const max = niceMax(Math.max(1, ...S.map(x => x.saque + x.desc)) / 1000), sy = v => top + H - v / 1000 / max * H;
+  let s = eixoY(max, top, H, v => milBR(v));
+  S.forEach((x, i) => { let acc = 0; [[x.vencUsed, COR_PL.venc], [x.prevNet, COR_PL.prev], [x.vendNet, COR_PL.vend], [x.extNet, COR_PL.ext], [x.desc, 'var(--danger)']].forEach(([v, c]) => {
+    if (!(v > 1)) return; const y1 = sy(acc + v); s += `<rect x="${(X0P + i * bw + 0.6).toFixed(1)}" y="${y1.toFixed(1)}" width="${Math.max(1, bw - 1.2).toFixed(1)}" height="${(sy(acc) - y1).toFixed(1)}" fill="${c}"/>`; acc += v; }); });
+  if (S.length) s += eixoX(S.map(r => r.y), a => X0P + (a - R.F1) * bw + bw / 2, top + H + 15, R.H);
+  const deg = R.rows.filter(x => x.y >= R.F1 && x.y < R.F1 + 10);
+  const libs = Object.entries(R.lib).map(([y, v]) => [Number(y), v]).filter(([y]) => y >= R.base).sort((a, b) => a[0] - b[0]).slice(0, 8);
+  body.innerHTML = `<section class="card"><div class="g-head"><h2>De onde vem cada saque</h2><span class="small muted">R$ mil por ano</span></div>
+      <svg viewBox="0 0 340 ${top + H + 20}" class="chart" role="img" aria-label="Saques por ano e por fonte">${s}</svg>
+      ${legenda([['Vencimentos', COR_PL.venc], ['Previdência a 10%', COR_PL.prev], ['Vendas', COR_PL.vend], ['Exterior', COR_PL.ext], ['Descoberto', 'var(--danger)']])}</section>
+    <section class="card"><h2>Degraus da escada · próximos anos</h2>
+      ${deg.map(x => { const need = x.saque + x.desc, cob = x.vencUsed + x.prevNet, mont = Math.max(0, need - cob);
+        return `<div class="pl-fase"><div class="al-h"><span>${x.y}</span><span>${need > 1 ? 'precisa ' + fmtBRL(Math.round(need)) : '<span class="ok-t">sem saque · sobra no ano</span>'}</span></div>
+          ${need > 1 ? `<div class="al-h small muted"><span>vencimentos ${milBR(x.vencUsed)} · previdência ${milBR(x.prevNet)}</span><span class="${mont > 1 ? 'acc-t' : 'ok-t'}">${mont > 1 ? 'montar ' + fmtBRL(Math.round(mont)) : 'coberto'}</span></div>` : ''}</div>`; }).join('')}
+      <p class="small muted" style="margin:8px 0 0">Montar um degrau é comprar um título que vence naquele ano. Com IPCA+, o valor fica protegido da inflação. Valores em reais de hoje.</p></section>
+    <section class="card"><h2>Previdência liberada a 10%</h2>
+      ${libs.length ? `<div class="mini">${libs.map(([y, v]) => `<div><span>${y}</span><span>${fmtBRL(Math.round(v))}</span></div>`).join('')}</div>` : '<p class="small muted">Nenhum aporte de previdência cadastrado.</p>'}
+      <p class="small muted" style="margin:8px 0 0">Valor projetado de cada grupo de aportes no ano em que passa a pagar 10% de IR, em reais de hoje.</p></section>`;
+}
+
+/* ---------- premissas ---------- */
+function renderPlanoPremissas(body){
+  const P = RPL(), base = anoBaseP();
+  const nm = v => v === null || v === undefined || v === '' ? '' : fmtNum(Number(v), Number(v) % 1 ? 1 : 0);
+  const inp = (name, v, ph = '') => `<input type="text" inputmode="decimal" name="${name}" value="${nm(v)}" placeholder="${ph}">`;
+  const linha = (label, name, v, ph) => `<label class="orc-in"><span>${label}</span>${inp(name, v, ph)}</label>`;
+  const anosF = Object.keys(P.inflacao.focus).map(Number).filter(a => a >= base).sort();
+  const anosS = Object.keys(P.selic.focus).map(Number).filter(a => a >= base).sort();
+  const outras = classesOrdenadas().filter(c => !['fii', 'caixa', 'pos', 'pre', 'ipca', 'acoesbr', 'intl'].includes(c.id));
+  const ord = [...new Set([...(P.ordem || []).filter(c => c === 'prev' || (classeOf(c) && c !== 'fii' && c !== 'caixa')), 'prev', ...classesOrdenadas().map(c => c.id).filter(c => c !== 'fii' && c !== 'caixa')])];
+  const nomeOrd = c => c === 'prev' ? 'Previdência liberada a 10%' : (classeOf(c) || {nome:c}).nome + (c === 'intl' ? ' (nacionalização)' : '');
+  body.innerHTML = `<form id="fPrem" class="card stack">
+      <div class="g-head"><h2>Inflação</h2><span class="pill neutral">Banco Central</span></div>
+      ${anosF.length ? anosF.map(a => linha(`Boletim Focus · ${a}`, 'f_' + a, P.inflacao.focus[a])).join('') : '<p class="small muted">Ainda sem dados do Boletim Focus.</p>'}
+      ${linha(`Depois${anosF.length ? ' de ' + anosF[anosF.length - 1] : ''} · meta contínua (% a.a.)`, 'meta', P.inflacao.meta)}
+      ${linha('Margem de segurança (p.p.)', 'margem', P.inflacao.margem)}
+      <div class="al-h small muted"><span>${P.inflacao.atualizadoEm ? `Atualizado em ${fmtDM(P.inflacao.atualizadoEm)}/${P.inflacao.atualizadoEm.slice(0, 4)}${P.inflacao.dataFocus ? ' · Focus de ' + fmtDM(P.inflacao.dataFocus) : ''}` : 'Nunca atualizado'}</span><button type="button" class="link" id="atuFocus">Atualizar agora</button></div>
+      <h2>Juros</h2>
+      ${anosS.length ? anosS.map(a => linha(`Selic esperada · ${a}`, 's_' + a, P.selic.focus[a])).join('') : '<p class="small muted">Sem Selic do Focus: o pós-fixado usa o juro real de longo prazo.</p>'}
+      ${linha('Juro real de longo prazo (% a.a.)', 'jurosReal', P.jurosReal)}
+      <h2>Rendimento acima da inflação <span class="small muted">% a.a.</span></h2>
+      ${linha('Ações Brasil', 'r_acoesbr', P.rent.acoesbr)}${linha('Internacional', 'r_intl', P.rent.intl)}
+      ${linha('FIIs · proventos dos novos aportes', 'fiiProv', P.rent.fiiProv)}${linha('FIIs · valorização das cotas', 'fiiVal', P.rent.fiiVal)}
+      ${outras.map(c => linha(esc(c.nome), 'r_' + c.id, P.rent[c.id] ?? 0)).join('')}
+      <p class="small muted" style="margin:0">Pós-fixada: Selic do Focus, depois o juro real. Pré e IPCA+: a taxa de cada título; sem taxa, o juro real. Caixa em reais perde a inflação; moedas seguem o câmbio de hoje.</p>
+      <h2>Crescimento acima da inflação <span class="small muted">% a.a.</span></h2>
+      ${linha('Despesas em geral', 'c_despesas', P.cresc.despesas)}${linha('Saúde e lazer', 'c_saude', P.cresc.saude)}${linha('Filhas e educação', 'c_educacao', P.cresc.educacao)}
+      ${linha('Renda passiva (aluguéis e FIIs)', 'c_passiva', P.cresc.passiva)}${linha('Distribuição de lucros', 'c_lucros', P.cresc.lucros)}${linha('Pró-labore', 'c_prolabore', P.cresc.prolabore)}
+      <h2>Impostos</h2>
+      ${linha('Distribuição de lucros (% estimado)', 'i_lucros', P.impostos.lucros)}${linha('Saque de renda fixa (% do saque)', 'i_rf', P.impostos.rf)}
+      ${linha('Venda de ações (% do saque)', 'i_acoes', P.impostos.acoes)}${linha('Recursos do exterior (% do saque)', 'i_exterior', P.impostos.exterior)}
+      <p class="small muted" style="margin:0">Previdência: calculada aporte a aporte, com 10% depois de 10 anos (PGBL sobre o total, VGBL sobre o rendimento).</p>
+      <label class="orc-in"><span>Horizonte do plano (ano)</span><input type="text" inputmode="numeric" name="horizonte" value="${P.horizonte}"></label>
+      <div class="error" data-err></div>
+      <div class="actions"><button class="btn primary" type="submit">Salvar premissas</button></div>
+    </form>
+    <section class="card"><h2>Renda de partida <span class="small muted">por ano, em ${base}</span></h2>
+      <div class="list">${planoBase().rec.filter(r => r.cat !== 'fii').map(r => `<button class="item" data-br="${esc(r.id)}"><div class="i-main"><div class="i-name">${esc(r.nome)}</div><div class="i-sub">${esc(r.origem)}</div></div><div class="i-right"><div class="i-val">${fmtBRL(Math.round(r.porAno[base] || 0))}</div></div></button>`).join('')}</div>
+      <p class="small muted" style="margin:6px 0 0">Valores informados mês a mês na aba Receitas valem para o ano informado; os anos sem informação repetem o valor de partida, corrigido pela inflação. Proventos de FIIs seguem a carteira. Toque numa renda para mudar o valor de partida.</p></section>
+    <section class="card"><h2>Ordem dos saques</h2>
+      <div class="pl-ord"><div class="al-h small"><span>1 · Vencimentos do ano</span><span class="muted">sempre primeiro</span></div>
+      ${ord.map((c, i) => `<div class="al-h small"><span>${i + 2} · ${esc(nomeOrd(c))}</span><span><button type="button" class="pl-mv" data-mv="${i}" data-d="-1" aria-label="Subir ${esc(nomeOrd(c))}" ${i ? '' : 'disabled'}>↑</button><button type="button" class="pl-mv" data-mv="${i}" data-d="1" aria-label="Descer ${esc(nomeOrd(c))}" ${i < ord.length - 1 ? '' : 'disabled'}>↓</button></span></div>`).join('')}
+      <div class="al-h small"><span>${ord.length + 2} · Caixa e moedas</span><span class="muted">por último</span></div></div>
+      <p class="small muted" style="margin:6px 0 0">FIIs e imóveis não são vendidos.</p></section>
+    <section class="card stack"><h2>Família, fases e previdência</h2>
+      <div class="row"><button class="btn" id="goFam">Fases e família</button><button class="btn" id="goPrev">Previdência e títulos</button></div></section>`;
+  const f = body.querySelector('#fPrem'), err = f.querySelector('[data-err]');
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); err.textContent = '';
+    const v = Object.fromEntries(new FormData(f)), num = (k, opt) => { const s = (v[k] || '').trim(); if (!s) return opt ? null : NaN; return parseBRL(s); };
+    const campos = ['meta', 'margem', 'jurosReal', 'r_acoesbr', 'r_intl', 'fiiProv', 'fiiVal', 'c_despesas', 'c_saude', 'c_educacao', 'c_passiva', 'c_lucros', 'c_prolabore', 'i_lucros', 'i_rf', 'i_acoes', 'i_exterior'];
+    for (const k of campos) { const x = num(k); if (Number.isNaN(x) || x === null || x < -50 || x > 100) { err.textContent = 'Confira os valores: todos precisam de um número.'; return; } }
+    for (const k of ['i_lucros', 'i_rf', 'i_acoes', 'i_exterior']) if (num(k) < 0 || num(k) >= 60) { err.textContent = 'Alíquota fora do intervalo (0 a 60%).'; return; }
+    const H = Number(v.horizonte); if (!(H >= base + 1 && H <= 2150)) { err.textContent = 'Horizonte inválido.'; return; }
+    for (const a of anosF) { const x = num('f_' + a, true); if (x === null) delete P.inflacao.focus[a]; else if (!Number.isNaN(x)) P.inflacao.focus[a] = x; }
+    for (const a of anosS) { const x = num('s_' + a, true); if (x === null) delete P.selic.focus[a]; else if (!Number.isNaN(x)) P.selic.focus[a] = x; }
+    Object.assign(P.inflacao, {meta:num('meta'), margem:num('margem')}); P.jurosReal = num('jurosReal'); P.horizonte = H;
+    Object.assign(P.rent, {acoesbr:num('r_acoesbr'), intl:num('r_intl'), fiiProv:num('fiiProv'), fiiVal:num('fiiVal')});
+    for (const c of outras) { const x = num('r_' + c.id, true); P.rent[c.id] = x === null || Number.isNaN(x) ? 0 : x; }
+    Object.assign(P.cresc, {despesas:num('c_despesas'), saude:num('c_saude'), educacao:num('c_educacao'), passiva:num('c_passiva'), lucros:num('c_lucros'), prolabore:num('c_prolabore')});
+    Object.assign(P.impostos, {lucros:num('i_lucros'), rf:num('i_rf'), acoes:num('i_acoes'), exterior:num('i_exterior')});
+    await save(); toast('Premissas salvas.'); renderPlanoPremissas(body);
+  });
+  body.querySelector('#atuFocus').addEventListener('click', async () => {
+    try { await buscarFocus(); await save(); toast('Dados do Banco Central atualizados.'); renderPlanoPremissas(body); }
+    catch(e){ toast('Não consegui buscar no Banco Central agora. Tente mais tarde ou digite os valores.'); }
+  });
+  body.querySelectorAll('.pl-mv').forEach(b => b.addEventListener('click', async () => {
+    const i = Number(b.dataset.mv), j = i + Number(b.dataset.d); if (j < 0 || j >= ord.length) return;
+    [ord[i], ord[j]] = [ord[j], ord[i]]; P.ordem = ord; await save(); renderPlanoPremissas(body);
+  }));
+  body.querySelectorAll('[data-br]').forEach(b => b.addEventListener('click', async () => {
+    const f = RC().fontes.find(x => x.id === b.dataset.br), atual = (P.baseRec || {})[f.id];
+    const r = await modal({title:f.nome, confirm:'Salvar', alt: atual != null ? 'Voltar ao automático' : '',
+      html:`<p class="muted small">Valor por ano em ${base}, em reais de hoje. Em branco, o plano usa a previsão do app ou a média dos meses recentes.</p>`,
+      fields:[{name:'valor', label:'Valor por ano', value: atual != null ? fmtNum(Number(atual), 0) : '', inputmode:'decimal', required:false}],
+      validate: v => v.valor.trim() && !(parseBRL(v.valor) >= 0) ? 'Valor inválido.' : ''});
+    if (!r) return;
+    P.baseRec = P.baseRec || {};
+    if (r.__alt || !r.valor.trim()) delete P.baseRec[f.id]; else P.baseRec[f.id] = round2(parseBRL(r.valor));
+    await save(); renderPlanoPremissas(body);
+  }));
+  body.querySelector('#goFam').addEventListener('click', () => planoFamilia(() => renderPlanoPremissas(body)));
+  body.querySelector('#goPrev').addEventListener('click', () => planoPrevidencia(() => renderPlanoPremissas(body)));
+}
+
+/* ---------- fases, família e eventos ---------- */
+function planoFamilia(refresh){
+  const P = RPL(), fontesR = RC().fontes.filter(f => ['prolabore', 'distribuicao', 'bonificacao'].includes(f.tipo));
+  const fases = [...P.fases].sort((a, b) => (a.inicio || '') < (b.inicio || '') ? -1 : 1);
+  const descF = f => (f.ajustes || []).map(a => { const fo = RC().fontes.find(x => x.id === a.fonte); return `${fo ? fo.nome : a.fonte} → ${fmtNum(Number(a.pct), 0)}%`; }).join(' · ') || 'sem mudanças de renda';
+  const m = sheet(`<h2>Fases e família</h2>
+    <h3 class="sub" style="margin-top:8px">Fases</h3>
+    <div class="list">${fases.map(f => `<button class="item" data-fase="${esc(f.id)}"><div class="i-main"><div class="i-name">${esc(f.nome || 'Fase')} · ${ymC(f.inicio)}</div><div class="i-sub">${esc(descF(f))}</div></div></button>`).join('') || '<p class="small muted">Nenhuma fase.</p>'}</div>
+    <div class="row"><button class="btn" type="button" id="novaFase">+ Fase</button></div>
+    <h3 class="sub" style="margin-top:14px">Pessoas (para as idades)</h3>
+    <div class="list">${P.pessoas.map((p, i) => `<button class="item" data-pes="${i}"><div class="i-main"><div class="i-name">${esc(p.nome)}</div><div class="i-sub">nascimento em ${esc(String(p.nasc || '—'))}</div></div></button>`).join('') || '<p class="small muted">Nenhuma pessoa.</p>'}</div>
+    <div class="row"><button class="btn" type="button" id="novaPes">+ Pessoa</button></div>
+    <h3 class="sub" style="margin-top:14px">Filhas</h3>
+    <div class="list">${P.filhas.map(fi => `<button class="item" data-fil="${esc(fi.id)}"><div class="i-main"><div class="i-name">${esc(fi.nome)}</div><div class="i-sub">independente em ${ymC(fi.indep) || '—'} · encerra: ${esc((fi.encerra || []).map(id => (RD().fontes.find(f => f.id === id) || {nome:id}).nome).join(', ') || 'nada marcado')}</div></div></button>`).join('') || '<p class="small muted">Nenhuma filha cadastrada.</p>'}</div>
+    <div class="row"><button class="btn" type="button" id="novaFil">+ Filha</button></div>
+    <h3 class="sub" style="margin-top:14px">Outros eventos</h3>
+    <div class="list">${P.eventos.map(e => `<button class="item" data-ev="${esc(e.id)}"><div class="i-main"><div class="i-name">${esc(e.nome)}</div><div class="i-sub">${e.tipo === 'receita' ? 'receita' : 'despesa'} · ${fmtBRL(Number(e.valor) || 0)}/ano · ${e.inicio || '—'}–${e.fim || P.horizonte}${e.filha ? ' · até a independência de ' + esc((P.filhas.find(f => f.id === e.filha) || {nome:''}).nome) : ''}</div></div></button>`).join('') || '<p class="small muted">Nenhum evento.</p>'}</div>
+    <div class="row"><button class="btn" type="button" id="novoEv">+ Evento</button></div>
+    <p class="small muted">Os financiamentos entram pelo contrato, sem precisar de evento.</p>
+    <div class="actions"><button class="btn" type="button" id="close">Fechar</button></div>`);
+  const again = () => planoFamilia(refresh);
+  m.querySelector('#close').addEventListener('click', () => { closeModal(); refresh(); });
+  m.querySelector('#novaFase').addEventListener('click', () => editFase(null, fontesR, again));
+  m.querySelectorAll('[data-fase]').forEach(b => b.addEventListener('click', () => editFase(P.fases.find(f => f.id === b.dataset.fase), fontesR, again)));
+  m.querySelector('#novaPes').addEventListener('click', () => editPessoa(null, again));
+  m.querySelectorAll('[data-pes]').forEach(b => b.addEventListener('click', () => editPessoa(Number(b.dataset.pes), again)));
+  m.querySelector('#novaFil').addEventListener('click', () => editFilha(null, again));
+  m.querySelectorAll('[data-fil]').forEach(b => b.addEventListener('click', () => editFilha(P.filhas.find(f => f.id === b.dataset.fil), again)));
+  m.querySelector('#novoEv').addEventListener('click', () => editEvento(null, again));
+  m.querySelectorAll('[data-ev]').forEach(b => b.addEventListener('click', () => editEvento(P.eventos.find(e => e.id === b.dataset.ev), again)));
+}
+async function editFase(f, fontesR, again){
+  const P = RPL();
+  const r = await modal({title: f ? (f.nome || 'Fase') : 'Nova fase', confirm:'Salvar', alt: f ? 'Excluir' : '',
+    html:'<p class="muted small">Percentual que cada renda passa a receber a partir do início da fase. Deixe em branco o que não muda.</p>',
+    fields:[{name:'nome', label:'Nome', value: f ? f.nome : `Fase ${P.fases.length + 1}`}, {name:'descricao', label:'Descrição curta (opcional)', value: f ? (f.descricao || '') : '', required:false},
+      {name:'inicio', label:'Início', type:'month', value: f ? f.inicio : ''},
+      ...fontesR.map(fo => { const a = f && (f.ajustes || []).find(x => x.fonte === fo.id); return {name:'a_' + fo.id, label:`${fo.nome} (% do valor atual)`, value: a ? fmtNum(Number(a.pct), 0) : '', inputmode:'decimal', required:false}; })],
+    validate: v => !v.nome.trim() ? 'Informe o nome.' : !/^\d{4}-\d{2}$/.test(v.inicio) ? 'Informe o início.' : fontesR.some(fo => v['a_' + fo.id].trim() && (Number.isNaN(parseBRL(v['a_' + fo.id])) || parseBRL(v['a_' + fo.id]) < 0)) ? 'Percentual inválido.' : ''});
+  if (!r) return again();
+  if (r.__alt) P.fases = P.fases.filter(x => x !== f);
+  else {
+    const dados = {nome:r.nome.trim(), descricao:r.descricao.trim() || undefined, inicio:r.inicio, ajustes: fontesR.filter(fo => r['a_' + fo.id].trim()).map(fo => ({fonte:fo.id, pct:parseBRL(r['a_' + fo.id])}))};
+    if (f) Object.assign(f, dados); else P.fases.push(Object.assign({id:uid('fase')}, dados));
+  }
+  await save(); again();
+}
+async function editPessoa(i, again){
+  const P = RPL(), p = i === null ? null : P.pessoas[i];
+  const r = await modal({title: p ? p.nome : 'Nova pessoa', confirm:'Salvar', alt: p ? 'Excluir' : '',
+    fields:[{name:'nome', label:'Nome', value: p ? p.nome : ''}, {name:'nasc', label:'Ano de nascimento', value: p ? p.nasc : '', inputmode:'numeric'}],
+    validate: v => !v.nome.trim() ? 'Informe o nome.' : !(Number(v.nasc) > 1900 && Number(v.nasc) < 2100) ? 'Ano inválido.' : ''});
+  if (!r) return again();
+  if (r.__alt) P.pessoas.splice(i, 1);
+  else if (p) Object.assign(p, {nome:r.nome.trim(), nasc:Number(r.nasc)}); else P.pessoas.push({nome:r.nome.trim(), nasc:Number(r.nasc)});
+  await save(); again();
+}
+function editFilha(fi, again){
+  const P = RPL(), sel = new Set(fi ? fi.encerra || [] : []);
+  const grupos = GRUPOS_D.map(g => [g, RD().fontes.filter(f => f.grupo === g.id && f.modo !== 'tabela')]).filter(x => x[1].length);
+  const m = sheet(`<h2>${fi ? esc(fi.nome) : 'Nova filha'}</h2>
+    <form class="stack" id="fFil">
+      <label>Nome<input name="nome" value="${esc(fi ? fi.nome : '')}" required></label>
+      <label>Independência financeira (mês)<input type="month" name="indep" value="${fi ? fi.indep || '' : ''}" required></label>
+      <p class="small muted" style="margin:0">Despesas que terminam nesse mês:</p>
+      ${grupos.map(([g, fs]) => `<div><p class="pl-sb">${esc(g.nome)}</p>${fs.map(f => `<label class="pl-ck"><input type="checkbox" name="d_${esc(f.id)}" ${sel.has(f.id) ? 'checked' : ''}> ${esc(f.nome)}</label>`).join('')}</div>`).join('')}
+      <div class="error" data-err></div>
+      <div class="actions"><button class="btn" type="button" id="cancel">Cancelar</button>${fi ? '<button class="btn" type="button" id="del">Excluir</button>' : ''}<button class="btn primary" type="submit">Salvar</button></div></form>`);
+  m.querySelector('#cancel').addEventListener('click', () => { closeModal(); again(); });
+  m.querySelector('#del')?.addEventListener('click', async () => { P.filhas = P.filhas.filter(x => x !== fi); for (const e of P.eventos) if (e.filha === fi.id) delete e.filha; closeModal(); await save(); again(); });
+  m.querySelector('#fFil').addEventListener('submit', async e => {
+    e.preventDefault(); const f = e.target, nome = f.nome.value.trim(), indep = f.indep.value;
+    if (!nome || !/^\d{4}-\d{2}$/.test(indep)) { m.querySelector('[data-err]').textContent = 'Informe o nome e o mês.'; return; }
+    const encerra = [...f.querySelectorAll('input[type=checkbox]:checked')].map(c => c.name.slice(2));
+    if (fi) Object.assign(fi, {nome, indep, encerra}); else P.filhas.push({id:uid('fil'), nome, indep, encerra});
+    closeModal(); await save(); again();
+  });
+}
+async function editEvento(e, again){
+  const P = RPL();
+  const r = await modal({title: e ? e.nome : 'Novo evento', confirm:'Salvar', alt: e ? 'Excluir' : '',
+    html:'<p class="muted small">Valor por ano, em reais de hoje. O app corrige pela inflação e pelo reajuste escolhido.</p>',
+    fields:[{name:'nome', label:'Nome (ex.: Viagens, Aluguel de imóvel vago)', value: e ? e.nome : ''},
+      {name:'tipo', label:'Tipo', type:'select', value: e ? e.tipo || 'despesa' : 'despesa', options:[['despesa', 'Despesa'], ['receita', 'Receita']]},
+      {name:'valor', label:'Valor por ano (R$ de hoje)', value: e ? fmtNum(Number(e.valor) || 0, 0) : '', inputmode:'decimal'},
+      {name:'inicio', label:'Ano de início', value: e ? e.inicio || '' : anoBaseP(), inputmode:'numeric'},
+      {name:'fim', label:'Ano de fim (em branco: até o horizonte)', value: e ? e.fim || '' : '', inputmode:'numeric', required:false},
+      {name:'reajuste', label:'Reajuste (despesa)', type:'select', value: e ? e.reajuste || 'comum' : 'comum', options:[['comum', 'Inflação + despesas em geral'], ['saude', 'Saúde e lazer'], ['educacao', 'Filhas e educação']]},
+      {name:'categoria', label:'Categoria (receita)', type:'select', value: e ? e.categoria || 'outra' : 'outra', options:[['aluguel', 'Aluguel (renda passiva)'], ['outra', 'Outra receita']]},
+      {name:'filha', label:'Termina na independência de', type:'select', value: e ? e.filha || '' : '', options:[['', 'Ninguém'], ...P.filhas.map(f => [f.id, f.nome])]}],
+    validate: v => !v.nome.trim() ? 'Informe o nome.' : !(parseBRL(v.valor) > 0) ? 'Informe o valor.' : !(Number(v.inicio) >= 2000 && Number(v.inicio) <= 2150) ? 'Ano de início inválido.' : v.fim.trim() && !(Number(v.fim) >= Number(v.inicio)) ? 'Ano de fim inválido.' : ''});
+  if (!r) return again();
+  if (r.__alt) P.eventos = P.eventos.filter(x => x !== e);
+  else {
+    const dados = {nome:r.nome.trim(), tipo:r.tipo, valor:round2(parseBRL(r.valor)), inicio:Number(r.inicio), fim: r.fim.trim() ? Number(r.fim) : undefined,
+      reajuste: r.tipo === 'despesa' ? r.reajuste : undefined, categoria: r.tipo === 'receita' ? r.categoria : undefined, filha:r.filha || undefined};
+    if (e) { Object.assign(e, dados); for (const k of Object.keys(e)) if (e[k] === undefined) delete e[k]; }
+    else { const n = Object.assign({id:uid('ev')}, dados); for (const k of Object.keys(n)) if (n[k] === undefined) delete n[k]; P.eventos.push(n); }
+  }
+  await save(); again();
+}
+
+/* ---------- previdência aporte a aporte e títulos ---------- */
+function planoPrevidencia(refresh){
+  const P = RPL(), prevs = RI().posicoes.filter(p => p.tipo === 'previdencia'), titulos = RI().posicoes.filter(p => p.venc);
+  const futuroDe = id => (P.previdencia.futuros || []).find(f => f.pos === id);
+  const m = sheet(`<h2>Previdência e títulos</h2>
+    <p class="muted small" style="margin-top:-4px">Cada aporte paga 10% de IR depois de 10 anos. O plano usa os aportes liberados, do mais antigo para o mais novo.</p>
+    ${prevs.map(p => { const ap = ((P.previdencia.aportes || {})[p.id] || []).slice().sort((a, b) => a.data < b.data ? -1 : 1), fu = futuroDe(p.id), vf = fu ? valorAporteFuturo(fu) : 0;
+      return `<div class="card" style="padding:12px;margin-top:10px"><div class="al-h"><b>${esc(p.nome)}</b><span>${fmtBRL(saldoPos(p))}</span></div>
+        <p class="small muted" style="margin:2px 0 6px">${esc(p.subtipo || '')}${p.titular ? ' · ' + esc(p.titular) : ''}${p.tabela ? ' · ' + esc(p.tabela) : ''}</p>
+        ${ap.length ? `<div class="mini">${ap.map((a, i) => `<div><span>${ymC(a.data)} · ${fmtBRL(a.valor)}</span><span>libera em ${elegivelPrev(a.data)} <button type="button" class="pl-mv" data-del="${esc(p.id)}" data-i="${i}" aria-label="Apagar aporte de ${ymC(a.data)}">×</button></span></div>`).join('')}</div>` : '<p class="small warn-t" style="margin:0">Sem histórico: o saldo é tratado como liberado só daqui a 10 anos.</p>'}
+        <div class="al-h small" style="margin-top:8px"><span>Aportes futuros: ${fu ? `todo ${MESES_C[(Number(fu.mes) || 12) - 1]} · ${vf ? fmtBRL(vf) : '<span class="warn-t">valor a informar</span>'}${fu.valor ? '' : vf ? ' (último aporte)' : ''} · até ${fu.ate}` : 'nenhum'}</span></div>
+        <div class="row" style="margin-top:6px"><button type="button" class="btn" data-add="${esc(p.id)}">+ Aporte</button><button type="button" class="btn" data-fut="${esc(p.id)}">Aportes futuros</button></div></div>`; }).join('') || '<p class="small muted">Nenhum investimento do tipo previdência.</p>'}
+    <h3 class="sub" style="margin-top:16px">Títulos com vencimento</h3>
+    ${titulos.length ? `<div class="mini">${titulos.map(p => `<div><span>${esc(p.nome)}</span><span>vence ${ymC(p.venc)}${p.indexador ? ' · ' + ({pre:'pré', cdi:'CDI', ipca:'IPCA+'}[p.indexador]) + (p.taxa ? ' ' + fmtNum(Number(p.taxa), 2) + '%' : '') : ''}</span></div>`).join('')}</div>` : '<p class="small muted">Nenhum título com vencimento. Informe o vencimento em Investimentos → Editar dados.</p>'}
+    <div class="actions"><button class="btn" type="button" id="close">Fechar</button></div>`);
+  const again = () => planoPrevidencia(refresh);
+  m.querySelector('#close').addEventListener('click', () => { closeModal(); refresh(); });
+  m.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+    const L = (P.previdencia.aportes[b.dataset.del] || []).slice().sort((a, c) => a.data < c.data ? -1 : 1), alvo = L[Number(b.dataset.i)];
+    P.previdencia.aportes[b.dataset.del] = (P.previdencia.aportes[b.dataset.del] || []).filter(a => a !== alvo); await save(); again(); }));
+  m.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', async () => {
+    const r = await modal({title:'Aporte de previdência', confirm:'Adicionar', html:'<p class="muted small">Use o extrato da seguradora: mês e valor de cada aporte.</p>',
+      fields:[{name:'data', label:'Mês do aporte', type:'month', value:''}, {name:'valor', label:'Valor', value:'', inputmode:'decimal'}],
+      validate: v => !/^\d{4}-\d{2}$/.test(v.data) ? 'Informe o mês.' : !(parseBRL(v.valor) > 0) ? 'Informe o valor.' : ''});
+    if (r) { (P.previdencia.aportes[b.dataset.add] = P.previdencia.aportes[b.dataset.add] || []).push({data:r.data, valor:round2(parseBRL(r.valor))}); await save(); }
+    again(); }));
+  m.querySelectorAll('[data-fut]').forEach(b => b.addEventListener('click', async () => {
+    const fu = futuroDe(b.dataset.fut);
+    const r = await modal({title:'Aportes futuros', confirm:'Salvar', alt: fu ? 'Sem aportes futuros' : '',
+      html:'<p class="muted small">Valor por ano em reais de hoje. Em branco, o app usa o último aporte registrado.</p>',
+      fields:[{name:'valor', label:'Valor por ano', value: fu && fu.valor ? fmtNum(Number(fu.valor), 0) : '', inputmode:'decimal', required:false},
+        {name:'mes', label:'Mês do aporte', type:'select', value: fu ? String(fu.mes || 12) : '12', options:MESES.map((n, i) => [String(i + 1), n])},
+        {name:'ate', label:'Último ano de aporte', value: fu ? fu.ate : '', inputmode:'numeric'}],
+      validate: v => v.valor.trim() && !(parseBRL(v.valor) > 0) ? 'Valor inválido.' : !(Number(v.ate) >= anoBaseP() && Number(v.ate) <= 2150) ? 'Ano inválido.' : ''});
+    if (r) {
+      P.previdencia.futuros = (P.previdencia.futuros || []).filter(x => x.pos !== b.dataset.fut);
+      if (!r.__alt) P.previdencia.futuros.push({pos:b.dataset.fut, valor: r.valor.trim() ? round2(parseBRL(r.valor)) : null, mes:Number(r.mes), ate:Number(r.ate)});
+      await save();
+    }
+    again(); }));
 }
 
 /* ---------- início ---------- */
