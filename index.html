@@ -169,6 +169,14 @@ textarea{min-height:140px;resize:vertical;line-height:1.5}
 .pl-ord .al-h{padding:6px 0;border-top:1px solid var(--line)}
 .pl-ck{display:flex;gap:8px;align-items:center;font-size:.9rem;padding:3px 0}
 .pl-ck input{width:auto;margin:0}
+.pl-rs{display:block;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:10px 0 6px;text-align:left;color:var(--text);cursor:pointer}
+.pl-rn{display:flex;justify-content:space-between;gap:8px;font-weight:650;margin-bottom:2px}
+.pl-rd{display:grid;grid-template-columns:78px 84px minmax(0,1fr);gap:6px;align-items:baseline;font-size:.85rem;padding:2px 0;font-variant-numeric:tabular-nums}
+button.pl-rd{width:100%;background:none;border:0;border-top:1px solid var(--line);padding:9px 0;text-align:left;color:var(--text);cursor:pointer}
+.pl-rd .a,.pl-rd .n{color:var(--muted)}
+.pl-rd .n{font-size:.78rem}
+.pl-fg{display:grid;grid-template-columns:84px minmax(0,1fr) minmax(0,1fr);gap:6px;font-size:.85rem;font-variant-numeric:tabular-nums;padding:3px 0}
+.pl-fg > span:not(:first-child){text-align:right}
 .bar{height:6px;border-radius:99px;background:var(--surface2);margin-top:12px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
 .bar span{display:block;height:100%;background:var(--ok);border-radius:99px}
 .content > .note, #recBody > .note{margin-top:14px}
@@ -253,7 +261,7 @@ h3.sub{font-size:.95rem;margin:0}
    - Bloqueio automático, troca de senha, backup criptografado (exportar/importar)
    ===================================================================== */
 
-const APP_VERSION = '0.9.2';
+const APP_VERSION = '0.9.3';
 const GOOGLE_CLIENT_ID = '354365056021-di2pv01q5mnv95sphb89pa1urm9cfg5e.apps.googleusercontent.com';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const DRIVE_FILE_NAME = 'Patrimonio_TG - cofre criptografado.json';
@@ -3638,6 +3646,7 @@ async function importarPacote(){
       for (const fi of pl.filhas) fi.encerra = (fi.encerra || []).filter(id => RD().fontes.some(f => f.id === id));
       for (const fa of pl.fases) fa.ajustes = (fa.ajustes || []).filter(a => RC().fontes.some(f => f.id === a.fonte));
       pl.previdencia.futuros = (pl.previdencia.futuros || []).filter(fu => RI().posicoes.some(p => p.id === fu.pos));
+      if (np.rendas && typeof np.rendas === 'object') { pl.rendas = {}; for (const [id, L] of Object.entries(np.rendas)) if (Array.isArray(L) && RC().fontes.some(f => f.id === id)) pl.rendas[id] = JSON.parse(JSON.stringify(L)); normalizarPlano(pl); }
       S.data.modules.plano = pl; feitos.push('Plano de usufruto');
     }
   }
@@ -3991,13 +4000,20 @@ const PLANO_DEF = () => ({v:1, horizonte:2075,
   cresc:{despesas:0, saude:2, educacao:0, passiva:0, lucros:0, prolabore:0},
   impostos:{lucros:0, rf:8, acoes:10, exterior:10},
   ordem:['prev', 'pos', 'acoesbr', 'intl'],
-  fases:[], pessoas:[], filhas:[], eventos:[], previdencia:{aportes:{}, futuros:[]}, baseRec:{}, histEq:{}});
+  fases:[], pessoas:[], filhas:[], eventos:[], previdencia:{aportes:{}, futuros:[]}, baseRec:{}, histEq:{}, rendas:{}});
 function emptyPlano(){ return PLANO_DEF(); }
 function normalizarPlano(p){
   const d = PLANO_DEF();
   for (const k of Object.keys(d)) {
     if (p[k] === undefined || p[k] === null) p[k] = d[k];
     else if (typeof d[k] === 'object' && !Array.isArray(d[k])) for (const kk of Object.keys(d[k])) if (p[k][kk] === undefined) p[k][kk] = d[k][kk];
+  }
+  // mudanças de receita por ano: {fonte: [{ano, valor}]}, valor em reais de hoje (por mês; por ano nas receitas anuais)
+  if (typeof p.rendas !== 'object' || Array.isArray(p.rendas)) p.rendas = {};
+  for (const [id, L] of Object.entries(p.rendas)) {
+    const ok = Array.isArray(L) ? L.filter(x => x && Number.isInteger(Number(x.ano)) && Number(x.valor) >= 0).map(x => ({ano:Number(x.ano), valor:Number(x.valor)})).sort((a, b) => a.ano - b.ano) : [];
+    const un = ok.filter((x, i) => !i || x.ano !== ok[i - 1].ano);
+    if (un.length) p.rendas[id] = un; else delete p.rendas[id];
   }
   return p;
 }
@@ -4096,17 +4112,21 @@ function planoBase(){
     if (baseRec[f.id] !== undefined && baseRec[f.id] !== null && f.tipo !== 'fii') {
       const a = Number(baseRec[f.id]); vm = f.freq === 'anual' ? Array.from({length:12}, (_, i) => i + 1 === f.mes ? a : 0) : Array(12).fill(a / 12); origem = 'informado no plano';
     }
-    // anos seguintes: o que estiver informado no app para o mês (em valores daquele ano) vale no lugar do padrão
-    const porAno = {}, infAno = {}; let algum = false;
-    for (const y of anos) { let s = 0, inf = 0;
+    // anos seguintes: o que estiver informado no app para o mês (em valores daquele ano) vale no lugar do planejado
+    const porAno = {}, infAno = {}, infMes = {}; let algum = false;
+    for (const y of anos) { let s = 0, inf = 0, im = null;
       for (let m = 1; m <= 12; m++) { const k = ymKey(y, m); if (f.fim && k > f.fim) continue;
-        if (y > base && f.tipo !== 'fii' && informado(k)) { const l = lancOf(k, f.id); inf += l.real ? l.real.valor : Number(l.prev) || 0; } else s += vm[m - 1]; }
-      porAno[y] = s; if (inf) infAno[y] = inf; if (s || inf) algum = true; }
+        if (y > base && f.tipo !== 'fii' && informado(k)) { const l = lancOf(k, f.id); inf += l.real ? l.real.valor : Number(l.prev) || 0; (im = im || Array(12).fill(false))[m - 1] = true; } else s += vm[m - 1]; }
+      porAno[y] = s; if (inf) infAno[y] = inf; if (im) infMes[y] = im; if (s || inf) algum = true; }
     const temOverride = baseRec[f.id] !== undefined && baseRec[f.id] !== null && f.tipo !== 'fii';
-    rec.push({id:f.id, nome:f.nome, cat, porAno, infAno, origem, algum, padraoAno:vm.reduce((a, x) => a + x, 0), baseInf: infBase.some(Boolean) && !temOverride});
+    // mudanças planejadas em Premissas → Receitas ao longo do tempo: valem a partir de janeiro do ano, em reais de hoje
+    const regras = f.tipo === 'fii' ? [] : ((P.rendas || {})[f.id] || []).filter(x => x.ano > base && x.ano <= H).map(x => ({ano:Number(x.ano), valor:Number(x.valor) || 0})).sort((a, b) => a.ano - b.ano);
+    if (regras.some(x => x.valor > 0)) algum = true;
+    rec.push({id:f.id, nome:f.nome, cat, porAno, infAno, infMes, origem, algum, vm, regras, fim:f.fim || null, anual:f.freq === 'anual', mes:Number(f.mes) || 1,
+      fixoBase: infBase.map(b => b && !temOverride), padraoAno:vm.reduce((a, x) => a + x, 0), baseInf: infBase.some(Boolean) && !temOverride});
   }
   const fiiInc0 = rec.filter(r => r.cat === 'fii').reduce((s, r) => s + (r.porAno[base] || 0), 0);
-  for (let i = rec.length - 1; i >= 0; i--) if (!rec[i].algum) rec.splice(i, 1);
+  for (let i = rec.length - 1; i >= 0; i--) if (!rec[i].algum && rec[i].cat === 'fii') rec.splice(i, 1);
   const B0 = {}, bonds = [], coortes = [], add = (c, v) => { B0[c] = (B0[c] || 0) + v; };
   let semClasse = 0;
   for (const p of RI().posicoes) {
@@ -4121,6 +4141,33 @@ function planoBase(){
   const shareBRL = cx.total ? Math.min(1, (cx.porMoeda.BRL || 0) / cx.total) : 1;
   return {P, base, H, anos, desp, finNom, finFim, rec, fiiInc0, B0, bonds, coortes, V0, shareBRL, semClasse};
 }
+
+// regra que vale no mês: a mudança por ano ou a fase que começou por último (no mesmo mês, vale a mudança por ano)
+function regraRenda(r, y, k, fases){
+  let rg = null; for (const x of r.regras) { if (x.ano <= y) rg = x; else break; }
+  let fp = null; for (const f of fases) if (f.inicio <= k) { const a = (f.ajustes || []).find(z => z.fonte === r.id); if (a) fp = {f, pct:Number(a.pct) || 0}; }
+  if (rg && (!fp || ymKey(rg.ano, 1) >= fp.f.inicio)) return {tipo:'r', rg};
+  if (fp) return {tipo:'f', fp};
+  return {tipo: r.fim && k > r.fim ? 'fim' : 'p'};
+}
+// receita de um ano, em reais de hoje: o planejado (partida, fases e mudanças) separado do que já está informado no app
+function rendaAno(r, y, base, fases, Imid, gc){
+  let plan = 0, fixo = 0, nPlan = 0;
+  if (y > base && r.infAno[y]) fixo += r.infAno[y] / Imid[y];
+  const im = y > base ? r.infMes[y] : r.fixoBase;
+  for (let m = 1; m <= 12; m++) {
+    if (im && im[m - 1]) { if (y === base) fixo += r.vm[m - 1]; continue; }
+    const k = ymKey(y, m), q = regraRenda(r, y, k, fases);
+    let v = 0;
+    if (q.tipo === 'r') v = (r.anual ? (m === r.mes ? q.rg.valor : 0) : q.rg.valor) * Math.pow(1 + gc, y - q.rg.ano);
+    else if (q.tipo === 'f') v = (r.fim && k > r.fim ? 0 : r.vm[m - 1]) * q.fp.pct / 100 * Math.pow(1 + gc, y - base);
+    else if (q.tipo === 'p') v = r.vm[m - 1] * Math.pow(1 + gc, y - base);
+    plan += v; nPlan++;
+  }
+  return {plan, fixo, nPlan};
+}
+const fasesBase = P => P.fases.filter(f => f.inicio).map(f => ({...f})).sort((a, b) => a.inicio < b.inicio ? -1 : 1);
+const gCat = (P, c) => (Number(c === 'trab' ? P.cresc.prolabore : c === 'lucros' ? P.cresc.lucros : c === 'alug' ? P.cresc.passiva : 0) || 0) / 100;
 
 function alocAlvoPlano(){
   const M = metaAtiva(); if (!M) return {pos:1};
@@ -4138,11 +4185,7 @@ function simPlano(Bs, o = {}){
   const dr = o.rent ? 0.01 : 0, kD = o.desp ? 0.9 : 1, gP = (Number(P.cresc.passiva) - (o.passiva ? 0.5 : 0)) / 100;
   const g = k => (Number(P.cresc[k]) || 0) / 100;
   const faseDe = y => fases.filter(f => f.inicio <= ymKey(y, 6)).length;
-  const mult = (fid, y) => { let tot = 0;
-    for (let m = 1; m <= 12; m++) { const k = ymKey(y, m); let pct = 100;
-      for (const f of fases) if (k >= f.inicio) { const a = (f.ajustes || []).find(x => x.fonte === fid); if (a) pct = Number(a.pct); }
-      tot += pct / 100; }
-    return tot / 12; };
+  const gR = c => c === 'trab' ? g('prolabore') : c === 'lucros' ? g('lucros') : c === 'alug' ? gP : 0;
   const rC = (c, y) => {
     if (c === 'caixa') return -(pi[y] / 100) / (1 + pi[y] / 100) * shareBRL;
     let r = c === 'pos' ? realPos(P, y, pi) : (c === 'pre' || c === 'ipca') ? Number(P.jurosReal) / 100 : P.rent[c] !== undefined && P.rent[c] !== null ? Number(P.rent[c]) / 100 : 0;
@@ -4170,25 +4213,15 @@ function simPlano(Bs, o = {}){
     const rf = Number(P.rent.fiiVal) / 100 - dr; V *= 1 + rf; dV *= 1 + rf;
     for (const c of cs) if (c.eleg === y) lib[y] = (lib[y] || 0) + c.v;
     // receitas
-    let trab = 0, lucros = 0, alug = 0, outras = 0, defL = 0, totL = 0, temL = false, baseInfL = false; const recDet = {};
+    let trab = 0, lucros = 0, alug = 0, outras = 0; const recDet = {};
+    const fl = o.fatorLucros === undefined ? 1 : o.fatorLucros;   // teste de folga: escala só os lucros planejados
     for (const r of rec) {
       if (r.cat === 'fii') continue;
-      if (r.cat === 'lucros' && o.lucrosMes !== undefined) {   // ponto de equilíbrio: troca o padrão dos anos não informados
-        temL = true; totL += r.padraoAno;
-        if (y === base && r.baseInf) baseInfL = true;
-        else { defL += r.porAno[y] || 0; const inf = r.infAno && r.infAno[y] ? r.infAno[y] / Imid[y] : 0; lucros += inf * (1 - P.impostos.lucros / 100); continue; }
-      }
-      let v = r.porAno[y] || 0; const inf = r.infAno && r.infAno[y] ? r.infAno[y] / Imid[y] : 0;   // informado no app: já é o valor do ano
-      if (!v && !inf) continue;
-      if (r.cat === 'trab') { v = v * mult(r.id, y) * Math.pow(1 + g('prolabore'), t) + inf; trab += v; }
-      else if (r.cat === 'lucros') { v = (v * Math.pow(1 + g('lucros'), t) + inf) * (1 - P.impostos.lucros / 100); lucros += v; }
-      else if (r.cat === 'alug') { v = v * Math.pow(1 + gP, t) + inf; alug += v; }
-      else { v += inf; outras += v; }
+      const {plan, fixo} = rendaAno(r, y, base, fases, Imid, gR(r.cat));
+      let v;
+      if (r.cat === 'lucros') { v = (plan * fl + fixo) * (1 - P.impostos.lucros / 100); lucros += v; }
+      else { v = plan + fixo; if (r.cat === 'trab') trab += v; else if (r.cat === 'alug') alug += v; else outras += v; }
       if (v) recDet[r.nome] = (recDet[r.nome] || 0) + v;
-    }
-    if (o.lucrosMes !== undefined) {
-      const fr = totL > 0 ? defL / totL : (baseInfL ? 0 : 1);
-      lucros += o.lucrosMes * 12 * fr * Math.pow(1 + g('lucros'), t) * (1 - P.impostos.lucros / 100);
     }
     for (const e of P.eventos) if (e.tipo === 'receita' && y >= (e.inicio || base) && y <= (e.fim || H)) {
       const v = (Number(e.valor) || 0) * (e.categoria === 'aluguel' ? Math.pow(1 + gP, t) : 1);
@@ -4260,16 +4293,34 @@ function planoCalc(){
     let fv = 0; for (let j = 0; j < n; j++) fv += Math.pow(1 + r, j);
     R.aporteAnual = hi / fv; R.nAnos = R.F1 - R.base;
   } else R.nec = null;
-  // ponto de equilíbrio dos lucros: menor distribuição mensal (reais de hoje) que mantém o plano coberto até o horizonte
-  const lucL = Bs.rec.filter(r => r.cat === 'lucros'), atualMes = lucL.reduce((a, r) => a + r.padraoAno, 0) / 12;
-  const fimCom = x => simPlano(Bs, {...planoCen, lucrosMes:x}).fim;
-  let eq = 0;
-  if (fimCom(0)) { let lo = 0, hi = Math.max(50000, atualMes * 4), n = 0; while (fimCom(hi) && n++ < 12) hi *= 2;
-    if (fimCom(hi)) eq = null;   // nem com muito mais lucro: o problema está em outra premissa
-    else { for (let i = 0; i < 32; i++) { const mid = (lo + hi) / 2; if (fimCom(mid)) lo = mid; else hi = mid; } eq = hi; } }
-  R.eq = {mes:eq, atualMes, desde: lucL.some(r => r.baseInf) ? R.base + 1 : R.base, temLinha:lucL.length > 0,
-    anosInf:[...new Set(lucL.flatMap(r => Object.keys(r.infAno || {})))].map(Number).sort((a, b) => a - b)};
+  R.eq = folgaLucros(Bs, R);
   return R;
+}
+
+// folga nos lucros: quanto a distribuição planejada (o que não está informado no app) pode cair e o plano ainda cobrir até o horizonte
+function folgaLucros(Bs, R){
+  const lucL = Bs.rec.filter(r => r.cat === 'lucros');
+  if (!lucL.length) return null;
+  const g = (Number(Bs.P.cresc.lucros) || 0) / 100, periodos = [], anosInf = [];
+  for (const y of Bs.anos) {
+    let plan = 0, nPlan = 0, cheio = true; const ks = [];
+    for (const r of lucL) {
+      const q = rendaAno(r, y, Bs.base, R.fases, R.Imid, g), im = y > Bs.base ? r.infMes[y] : r.fixoBase, n = im ? im.filter(Boolean).length : 0;
+      plan += q.plan; nPlan = Math.max(nPlan, q.nPlan); if (n < 12) cheio = false;
+      const t = regraRenda(r, y, ymKey(y, 6), R.fases);
+      ks.push((t.tipo === 'r' ? 'r' + t.rg.ano : t.tipo === 'f' ? 'f' + t.fp.f.id : t.tipo) + (n ? ':' + y : ''));
+    }
+    if (cheio) { anosInf.push(y); continue; }
+    const key = ks.join('|'), last = periodos[periodos.length - 1], mes = nPlan ? plan / nPlan : 0;
+    if (last && last.key === key && last.b === y - 1) last.b = y; else periodos.push({key, a:y, b:y, mes});
+  }
+  const fimCom = f => simPlano(Bs, {...planoCen, fatorLucros:f}).fim;
+  let fator;
+  if (!fimCom(0)) fator = 0;
+  else if (!fimCom(1)) { let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (fimCom(m)) lo = m; else hi = m; } fator = hi; }
+  else { let lo = 1, hi = 2, n = 0; while (fimCom(hi) && n++ < 8) { lo = hi; hi *= 2; }
+    if (fimCom(hi)) fator = null; else { for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (fimCom(m)) lo = m; else hi = m; } fator = hi; } }
+  return {fator, periodos, anosInf, desde: periodos.length ? periodos[0].a : null};
 }
 
 /* ---------- interface ---------- */
@@ -4341,8 +4392,8 @@ function avisosPlano(R){
   const sem = R.Bs.coortes.filter(c => c.semHist).map(c => c.nome);
   if (sem.length) av.push(`Previdência sem histórico de aportes (${sem.map(esc).join(', ')}): o saldo é tratado como liberado a 10% só em ${R.base + 10}. Lance os aportes em Premissas → Previdência.`);
   for (const fu of RPL().previdencia.futuros || []) if (!valorAporteFuturo(fu)) { const p = RI().posicoes.find(x => x.id === fu.pos); av.push(`Informe o valor do aporte anual de ${esc(p ? p.nome : 'previdência')} em Premissas → Previdência.`); }
-  const med = R.Bs.rec.filter(r => /^média|^último/.test(r.origem) && r.cat !== 'fii');
-  if (med.length) av.push(`Sem previsão no app para ${med.map(r => esc(r.nome)).join(', ')}: o plano usa ${med.map(r => fmtBRL(Math.round(r.porAno[R.base])) + '/ano').join(', ')} (${esc(med[0].origem)}). Confira em Premissas → Renda de partida.`);
+  const med = R.Bs.rec.filter(r => /^média|^último/.test(r.origem) && r.cat !== 'fii' && r.porAno[R.base] > 0);
+  if (med.length) av.push(`Sem previsão no app para ${med.map(r => esc(r.nome)).join(', ')}: o plano usa ${med.map(r => fmtBRL(Math.round(r.porAno[R.base])) + '/ano').join(', ')} (${esc(med[0].origem)}). Confira em Premissas → Receitas ao longo do tempo.`);
   if (R.Bs.semClasse > 1) av.push(`${fmtBRL(R.Bs.semClasse)} em investimentos sem classe entram como pós-fixada.`);
   if (!planoConfigurado()) av.push('Fases, família e eventos ainda não foram definidos: importe o pacote do plano ou preencha em Premissas → Fases e família.');
   return av;
@@ -4381,25 +4432,29 @@ function renderPlanoResumo(body, R){
 const semCenario = () => !Object.values(planoCen).some(Boolean);
 // guarda, mês a mês, o mínimo e a distribuição considerada (só no cenário base) para acompanhar a folga
 function registrarFolga(R){
-  if (!semCenario() || !R.eq || R.eq.mes === null) return;
-  const P = RPL(), k = currentYM(), novo = {eq:Math.round(R.eq.mes), atual:Math.round(R.eq.atualMes)}, ant = (P.histEq || {})[k];
-  if (ant && Math.abs(ant.eq - novo.eq) < 50 && Math.abs(ant.atual - novo.atual) < 50) return;
-  P.histEq = P.histEq || {}; P.histEq[k] = novo; save();
+  if (!semCenario() || !R.eq || R.eq.fator === null) return;
+  const P = RPL(), k = currentYM(), folga = Math.round((1 - R.eq.fator) * 1000) / 1000, ant = (P.histEq || {})[k];
+  if (ant && ant.folga !== undefined && Math.abs(ant.folga - folga) < 0.005) return;
+  P.histEq = P.histEq || {}; P.histEq[k] = {folga}; save();
 }
 function folgaLucrosHTML(R){
   const e = R.eq; if (!e) return '';
-  if (e.mes === null) return `<section class="card"><div class="g-head"><h2>Folga nos lucros</h2></div><p class="small" style="margin:0">Nem com uma distribuição muito maior o plano cobre até ${R.H}. Confira as premissas, como o imposto sobre os lucros.</p></section>`;
-  const mil = v => { const n = v / 1000; return `R$ ${fmtNum(n, Math.abs(n - Math.round(n)) < 0.05 ? 0 : 1)} mil`; };
-  if (e.mes === 0) return `<section class="card"><div class="g-head"><h2>Folga nos lucros</h2></div><p class="small" style="margin:0">O plano cobre as despesas até ${R.H} mesmo sem distribuição de lucros${semCenario() ? '' : ', com os cenários ativos'}.</p></section>`;
-  const folga = e.atualMes - e.mes, max = Math.max(e.atualMes, e.mes) * 1.25 || 1;
-  const hist = Object.entries(RPL().histEq || {}).sort((a, b) => a[0] < b[0] ? 1 : -1).slice(0, 6);
-  return `<section class="card"><div class="g-head"><h2>Folga nos lucros</h2><span class="small muted">por mês, em reais de hoje</span></div>
-    <div class="al-h"><span>Distribuição considerada</span><b style="white-space:nowrap">${mil(e.atualMes)}</b></div>
-    <div class="al-h" style="margin-top:4px"><span>Mínimo para cobrir até ${R.H}</span><b style="white-space:nowrap">${mil(e.mes)}</b></div>
-    <div class="al-tr" style="margin:10px 0 6px"><i style="width:${Math.min(100, e.atualMes / max * 100).toFixed(1)}%;background:${COR_PL.lucros}"></i><b style="left:calc(${Math.min(100, e.mes / max * 100).toFixed(1)}% - 1px)"></b></div>
-    <p class="${folga >= 0 ? 'ok-t' : 'bad-t'}" style="margin:0;font-weight:600">${folga >= 0 ? `Folga de ${mil(folga)} por mês${e.atualMes ? ` (${fmtNum(folga / e.atualMes * 100, 0)}%)` : ''}` : `Faltam ${mil(-folga)} por mês`}</p>
-    <p class="small muted" style="margin:6px 0 0">Barra: distribuição. Traço: mínimo.${e.desde > R.base ? ` Vale a partir de ${e.desde}; ${R.base} segue o valor informado no app.` : ''}${e.anosInf.length ? ` Os anos informados na aba Receitas (${e.anosInf.join(', ')}) ficam como estão.` : ''} Calculado com as premissas atuais${semCenario() ? '' : ' e os cenários de "E se…" ativos'}.</p>
-    ${hist.length > 1 ? `<p class="pl-sb">Mês a mês</p><div class="mini">${hist.map(([k, h]) => `<div><span>${ymC(k)}</span><span>mínimo ${mil(h.eq)} · considerada ${mil(h.atual)}</span></div>`).join('')}</div>` : ''}
+  const head = '<div class="g-head"><h2>Folga nos lucros</h2><span class="small muted">por mês, em reais de hoje</span></div>';
+  const cen = semCenario() ? '' : ' e os cenários de "E se…" ativos';
+  if (e.fator === null) return `<section class="card">${head}<p class="small" style="margin:0">Nem com lucros muito maiores o plano cobre até ${R.H}. Confira as premissas, como o imposto sobre os lucros.</p></section>`;
+  if (e.fator === 0) return `<section class="card">${head}<p class="small" style="margin:0">O plano cobre as despesas até ${R.H} mesmo sem os lucros planejados${cen}.</p></section>`;
+  const pct = Math.round(Math.abs(1 - e.fator) * 100), top = Math.max(1, e.fator);
+  const frase = e.fator <= 1 ? (pct ? `Os lucros planejados podem cair até <b class="ok-t">${pct}%</b> e o plano ainda cobre até ${R.H}.` : `O plano cobre até ${R.H}, mas sem folga nos lucros planejados.`)
+    : `Para cobrir até ${R.H}, os lucros planejados precisariam ser <b class="bad-t">${pct}%</b> maiores.`;
+  const per = e.periodos.slice(0, 8), anosI = e.anosInf.length > 3 ? e.anosInf.slice(0, 3).join(', ') + '…' : e.anosInf.join(', ');
+  const hist = Object.entries(RPL().histEq || {}).map(([k, h]) => [k, h.folga !== undefined ? h.folga : h.atual ? 1 - h.eq / h.atual : null]).filter(x => x[1] !== null).sort((a, b) => a[0] < b[0] ? 1 : -1).slice(0, 6);
+  return `<section class="card">${head}
+    <p style="margin:6px 0">${frase}</p>
+    <div class="al-tr"><i style="width:${(100 / top).toFixed(1)}%;background:${COR_PL.lucros}"></i><b style="left:calc(${(e.fator / top * 100).toFixed(1)}% - 1px)"></b></div>
+    <p class="small muted" style="margin:0 0 6px">Barra: planejado. Traço: mínimo.</p>
+    ${per.length ? `<div class="pl-fg pl-hd"><span>Período</span><span>Planejado</span><span>Mínimo</span></div>${per.map(p => `<div class="pl-fg"><span>${anosTxt(p)}</span><span>${milR(p.mes)}</span><span>${milR(p.mes * e.fator)}</span></div>`).join('')}${e.periodos.length > per.length ? '<p class="small muted" style="margin:2px 0 0">…</p>' : ''}` : ''}
+    <p class="small muted" style="margin:8px 0 0">${anosI ? `${anosI} ${e.anosInf.length > 1 ? 'seguem' : 'segue'} o valor informado no app. ` : ''}Calculado com as premissas atuais${cen}.</p>
+    ${hist.length > 1 ? `<p class="pl-sb">Mês a mês</p><div class="mini">${hist.map(([k, f]) => `<div><span>${ymC(k)}</span><span>${f >= 0 ? 'folga de ' + fmtNum(f * 100, 0) + '%' : 'faltam ' + fmtNum(-f * 100, 0) + '%'}</span></div>`).join('')}</div>` : ''}
   </section>`;
 }
 function selTexto(R){
@@ -4504,6 +4559,7 @@ function renderPlanoAno(body, R){
   body.querySelectorAll('[data-mes]').forEach(b => b.addEventListener('click', () => { planoMensal = b.dataset.mes === '1'; renderPlanoAno(body, R); }));
   body.querySelectorAll('[data-sec]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.sec; planoOpen.has(k) ? planoOpen.delete(k) : planoOpen.add(k); renderPlanoAno(body, R); body.querySelector(`[data-sec="${k}"]`)?.focus(); }));
   body.querySelectorAll('[data-ano]').forEach(b => b.addEventListener('click', () => { const k = 'y' + b.dataset.ano; planoOpen.has(k) ? planoOpen.delete(k) : planoOpen.add(k); renderPlanoAno(body, R); body.querySelector(`[data-ano="${b.dataset.ano}"]`)?.focus(); }));
+  body.querySelectorAll('[data-mudar]').forEach(b => b.addEventListener('click', () => escolherRenda(Number(b.dataset.mudar), () => renderPlano(document.getElementById('view')))));
 }
 function linhaAno(v, marcos, fator, u){
   const x = v.x, dif = v.d - v.r, o = planoOpen.has('y' + x.y), f = fator(x), k = val => milBR(val * f);
@@ -4521,7 +4577,8 @@ function linhaAno(v, marcos, fator, u){
       ${x.trab + x.lucros + x.outras + x.saque + x.desc < 1 && dif > 0 ? '<p class="small muted" style="margin:0">—</p>' : ''}
       ${x.contrib > 1 || sobra > 1 ? `<p class="pl-sb">Destino do que sobra</p>${x.contrib > 1 ? rw('Aportes de previdência', k(x.contrib)) : ''}${sobra > 1 ? rw('Aplicado nos investimentos, pela meta', k(sobra), 'ok-t') : ''}` : ''}
       <p class="pl-sb">Patrimônio no fim do ano</p>${rw('Carteira de saque', fmtMiR(x.P * (planoNom ? x.Imid : 1)))}${rw('FIIs', fmtMiR(x.V * (planoNom ? x.Imid : 1)))}
-      ${planoNom ? `<p class="small muted" style="margin:4px 0 0">Inflação projetada no ano: ${fmtNum(x.pi, 1)}%</p>` : ''}</div>`;
+      ${planoNom ? `<p class="small muted" style="margin:4px 0 0">Inflação projetada no ano: ${fmtNum(x.pi, 1)}%</p>` : ''}
+      ${x.y > anoBaseP() ? `<button type="button" class="link small" data-mudar="${x.y}" style="padding:8px 0 2px">Mudar receitas a partir de ${x.y}</button>` : ''}</div>`;
   }
   return `<button class="pl-gr pl-yr${tags.length ? ' mk' : ''}" data-ano="${x.y}" aria-expanded="${o}"><span>${x.y}</span><span>${milBR(v.d)}</span><span>${milBR(v.r)}</span><span class="${dif > 0 ? 'warn-t' : 'ok-t'}">${dif > 0 ? 'falta' : 'sobra'} ${milBR(Math.abs(dif))}</span>${tags.length ? `<span class="pl-tag">${tags.map(esc).join(' · ')}</span>` : ''}</button>${det}`;
 }
@@ -4584,9 +4641,9 @@ function renderPlanoPremissas(body){
       <div class="error" data-err></div>
       <div class="actions"><button class="btn primary" type="submit">Salvar premissas</button></div>
     </form>
-    <section class="card"><h2>Renda de partida <span class="small muted">por ano, em ${base}</span></h2>
-      <div class="list">${planoBase().rec.filter(r => r.cat !== 'fii').map(r => `<button class="item" data-br="${esc(r.id)}"><div class="i-main"><div class="i-name">${esc(r.nome)}</div><div class="i-sub">${esc(r.origem)}</div></div><div class="i-right"><div class="i-val">${fmtBRL(Math.round(r.porAno[base] || 0))}</div></div></button>`).join('')}</div>
-      <p class="small muted" style="margin:6px 0 0">Valores informados mês a mês na aba Receitas valem para o ano informado; os anos sem informação repetem o valor de partida, corrigido pela inflação. Proventos de FIIs seguem a carteira. Toque numa renda para mudar o valor de partida.</p></section>
+    <section class="card"><h2>Receitas ao longo do tempo</h2><p class="small muted" style="margin:0 0 4px">por mês, em reais de hoje</p>
+      ${rendasPremissasHTML()}
+      <p class="small muted" style="margin:8px 0 0">Toque numa receita para mudar o valor a partir de um ano. Meses informados na aba Receitas têm prioridade. Proventos de FIIs seguem a carteira.</p></section>
     <section class="card"><h2>Ordem dos saques</h2>
       <div class="pl-ord"><div class="al-h small"><span>1 · Vencimentos do ano</span><span class="muted">sempre primeiro</span></div>
       ${ord.map((c, i) => `<div class="al-h small"><span>${i + 2} · ${esc(nomeOrd(c))}</span><span><button type="button" class="pl-mv" data-mv="${i}" data-d="-1" aria-label="Subir ${esc(nomeOrd(c))}" ${i ? '' : 'disabled'}>↑</button><button type="button" class="pl-mv" data-mv="${i}" data-d="1" aria-label="Descer ${esc(nomeOrd(c))}" ${i < ord.length - 1 ? '' : 'disabled'}>↓</button></span></div>`).join('')}
@@ -4619,19 +4676,131 @@ function renderPlanoPremissas(body){
     const i = Number(b.dataset.mv), j = i + Number(b.dataset.d); if (j < 0 || j >= ord.length) return;
     [ord[i], ord[j]] = [ord[j], ord[i]]; P.ordem = ord; await save(); renderPlanoPremissas(body);
   }));
-  body.querySelectorAll('[data-br]').forEach(b => b.addEventListener('click', async () => {
-    const f = RC().fontes.find(x => x.id === b.dataset.br), atual = (P.baseRec || {})[f.id];
-    const r = await modal({title:f.nome, confirm:'Salvar', alt: atual != null ? 'Voltar ao automático' : '',
-      html:`<p class="muted small">Valor por ano em ${base}, em reais de hoje. Em branco, o plano usa a previsão do app ou a média dos meses recentes.</p>`,
-      fields:[{name:'valor', label:'Valor por ano', value: atual != null ? fmtNum(Number(atual), 0) : '', inputmode:'decimal', required:false}],
-      validate: v => v.valor.trim() && !(parseBRL(v.valor) >= 0) ? 'Valor inválido.' : ''});
-    if (!r) return;
-    P.baseRec = P.baseRec || {};
-    if (r.__alt || !r.valor.trim()) delete P.baseRec[f.id]; else P.baseRec[f.id] = round2(parseBRL(r.valor));
-    await save(); renderPlanoPremissas(body);
-  }));
+  body.querySelectorAll('[data-rd]').forEach(b => b.addEventListener('click', () => editarRenda(b.dataset.rd, () => renderPlanoPremissas(body))));
   body.querySelector('#goFam').addEventListener('click', () => planoFamilia(() => renderPlanoPremissas(body)));
   body.querySelector('#goPrev').addEventListener('click', () => planoPrevidencia(() => renderPlanoPremissas(body)));
+}
+
+/* ---------- receitas ao longo do tempo ---------- */
+const ORD_CAT_R = {lucros:0, trab:1, alug:2, outras:3};
+const fontesFase = () => RC().fontes.filter(f => ['prolabore', 'distribuicao', 'bonificacao'].includes(f.tipo));
+const milR = v => { if (!(v > 0.5)) return '—'; if (v < 1000) return 'R$ ' + fmtNum(Math.round(v), 0); const n = v / 1000; return `R$ ${fmtNum(n, Math.abs(n - Math.round(n)) < 0.05 ? 0 : 1)} mil`; };
+const anosTxt = s => s.a === s.b ? String(s.a) : `${s.a}–${s.b}`;
+function trajetorias(Bs){
+  const {Imid} = caminhoInflacao(Bs.P, Bs.base, Bs.H), fases = fasesBase(Bs.P);
+  return Bs.rec.filter(r => r.cat !== 'fii').sort((a, b) => ORD_CAT_R[a.cat] - ORD_CAT_R[b.cat]).map(r => ({r, segs:segsRenda(r, Bs, fases, Imid, gCat(Bs.P, r.cat))}));
+}
+// trechos da trajetória de uma receita: anos seguidos com a mesma origem (partida, fase, mudança ou informado no app)
+function segsRenda(r, Bs, fases, Imid, gc, detalhe){
+  const segs = [];
+  for (const y of Bs.anos) {
+    const q = rendaAno(r, y, Bs.base, fases, Imid, gc), im = y > Bs.base ? r.infMes[y] : r.fixoBase, n = im ? im.filter(Boolean).length : 0;
+    let key, nota;
+    if (n === 12) { key = 'inf'; nota = 'informado no app'; }
+    else {
+      const t = regraRenda(r, y, ymKey(y, 6), fases);
+      if (t.tipo === 'r') { key = 'r' + t.rg.ano; nota = 'planejado'; }
+      else if (t.tipo === 'f') { key = 'f' + t.fp.f.id; nota = `${t.fp.f.nome || 'Fase'} · ${fmtNum(t.fp.pct, 0)}%`; }
+      else if (t.tipo === 'fim') { key = 'fim'; nota = 'encerrada'; }
+      else { key = 'p'; nota = detalhe && y === Bs.base && r.origem !== 'previsão do app' ? 'valor de partida · ' + r.origem : 'valor de partida'; }
+      if (n) { key += ':' + y; nota = `${n} de 12 meses informados no app`; }
+    }
+    const last = segs[segs.length - 1];
+    if (last && last.key === key) last.b = y; else segs.push({key, a:y, b:y, v:(q.plan + q.fixo) / (r.anual ? 1 : 12), nota});
+  }
+  if (gc) for (const s of segs) if (s.b > s.a && !/^(inf|fim)/.test(s.key)) s.nota += ` · ${gc > 0 ? '+' : ''}${fmtNum(gc * 100, 1)}% a.a.`;
+  return segs;
+}
+function rendasPremissasHTML(){
+  const T = trajetorias(planoBase());
+  if (!T.length) return '<p class="small muted">Nenhuma receita cadastrada na aba Receitas.</p>';
+  return T.map(({r, segs}) => `<button type="button" class="pl-rs" data-rd="${esc(r.id)}"><span class="pl-rn"><span>${esc(r.nome)}</span><span aria-hidden="true">›</span></span>${segs.map(s => `<span class="pl-rd"><span class="a">${anosTxt(s)}</span><span>${milR(s.v)}</span><span class="n">${r.anual ? 'por ano · ' : ''}${esc(s.nota)}</span></span>`).join('')}</button>`).join('');
+}
+function editarRenda(id, refresh){
+  const Bs = planoBase(), r = Bs.rec.find(x => x.id === id); if (!r) return refresh();
+  const P = Bs.P, {Imid} = caminhoInflacao(P, Bs.base, Bs.H), fases = fasesBase(P), gc = gCat(P, r.cat), u = r.anual ? 'ano' : 'mês';
+  const segs = segsRenda(r, Bs, fases, Imid, gc, true);
+  const vals = Bs.anos.map(y => { const q = rendaAno(r, y, Bs.base, fases, Imid, gc), im = y > Bs.base ? r.infMes[y] : r.fixoBase; return {y, v:(q.plan + q.fixo) / (r.anual ? 1 : 12), inf:!!(im && im.every(Boolean))}; });
+  const top = 14, H = 96, bw = WP / vals.length, max = niceMax(Math.max(1, ...vals.map(x => x.v)) / 1000), sy = v => top + H - v / 1000 / max * H, cor = COR_PL[r.cat] || COR_PL.trab;
+  let s = eixoY(max, top, H, v => milBR(v));
+  vals.forEach((x, i) => { if (x.v > 0.5) s += `<rect x="${(X0P + i * bw + 0.5).toFixed(1)}" y="${sy(x.v).toFixed(1)}" width="${Math.max(1, bw - 1).toFixed(1)}" height="${(top + H - sy(x.v)).toFixed(1)}" fill="${cor}" fill-opacity="${x.inf ? 1 : 0.55}"/>`; });
+  fases.forEach((f, i) => { const y = Number(f.inicio.slice(0, 4)); if (y < Bs.base || y > Bs.H) return; const x = X0P + (y - Bs.base) * bw;
+    s += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${top - 2}" y2="${top + H}" stroke="var(--muted)" stroke-width="0.8" stroke-dasharray="2 2"/><text x="${(x + 2).toFixed(1)}" y="${top - 4}" class="ax">F${i + 1}</text>`; });
+  s += eixoX(Bs.anos, a => X0P + (a - Bs.base) * bw + bw / 2, top + H + 14, Bs.H);
+  const ed = sg => /^r/.test(sg.key) ? ' ›' : '';
+  const m = sheet(`<h2>${esc(r.nome)}</h2><p class="small muted" style="margin:0">R$ mil por ${u}, em reais de hoje</p>
+    <svg viewBox="0 0 340 ${top + H + 20}" class="chart" role="img" aria-label="${esc(r.nome)}: valor por ano até ${Bs.H}">${s}</svg>
+    ${legenda([vals.some(x => x.inf && x.v > 0.5) ? ['informado no app', cor] : null, vals.some(x => !x.inf && x.v > 0.5) ? ['planejado', cor + '8c'] : null].filter(Boolean))}
+    <div style="margin-top:6px">${segs.map((sg, i) => `<button type="button" class="pl-rd" data-sg="${i}"><span class="a">${anosTxt(sg)}</span><span>${milR(sg.v)}</span><span class="n">${esc(sg.nota)}${ed(sg)}</span></button>`).join('')}</div>
+    <div class="row" style="margin-top:8px"><button class="btn" type="button" id="novaMud">+ Mudança a partir de um ano</button></div>
+    <p class="small muted">Cada valor vale até a próxima mudança. Meses informados na aba Receitas têm prioridade.${gc ? ` Dentro de cada período, o valor segue o crescimento das premissas (${fmtNum(gc * 100, 1)}% a.a.).` : ''}</p>
+    <div class="actions"><button class="btn" type="button" id="close">Fechar</button></div>`);
+  const again = () => editarRenda(id, refresh);
+  m.querySelector('#close').addEventListener('click', () => { closeModal(); refresh(); });
+  m.querySelector('#novaMud').addEventListener('click', () => editMudanca(id, null, again));
+  m.querySelectorAll('[data-sg]').forEach(b => b.addEventListener('click', () => {
+    const sg = segs[Number(b.dataset.sg)], k0 = sg.key.split(':')[0];
+    if (k0[0] === 'r') return editMudanca(id, Number(k0.slice(1)), again);
+    if (k0[0] === 'f') { const f = P.fases.find(x => x.id === k0.slice(1)); if (f) return editFase(f, fontesFase(), again); }
+    if (k0 === 'p' && sg.a === Bs.base) return editPartida(id, again);
+    if (k0 === 'inf' || sg.key.includes(':')) return toast('Valor informado na aba Receitas. Para mudar, edite o mês lá.');
+    editMudanca(id, null, again, sg.a);
+  }));
+}
+function editMudanca(id, ano, back, anoSug){
+  const P = RPL(), base = anoBaseP(), H = Math.max(base + 1, Number(P.horizonte) || 2075), f = RC().fontes.find(x => x.id === id);
+  if (!f) return back();
+  P.rendas = P.rendas || {};
+  const L = P.rendas[id] || [], atual = ano ? L.find(x => x.ano === ano) || null : null, anual = f.freq === 'anual', u = anual ? 'ano' : 'mês';
+  const sug = atual ? atual.ano : anoSug || Math.min(H, Math.max(base + 1, ...L.map(x => x.ano + 1)));
+  const {Imid} = caminhoInflacao(P, base, H);
+  let vSug = atual ? atual.valor : null;
+  if (vSug === null) { const r = planoBase().rec.find(x => x.id === id); if (r) { const q = rendaAno(r, sug, base, fasesBase(P), Imid, gCat(P, r.cat)); vSug = Math.round((q.plan + q.fixo) / (anual ? 1 : 12)); } }
+  const m = sheet(`<h2>${atual ? 'Mudança de ' + atual.ano : 'Nova mudança'}</h2><p class="small muted" style="margin:0">${esc(f.nome)}</p>
+    <form class="stack" id="fMud" style="margin-top:10px" novalidate>
+      <label>A partir de (ano)<input type="text" name="ano" inputmode="numeric" autocomplete="off" value="${sug}"></label>
+      <label>Valor por ${u}, em reais de hoje<input type="text" name="valor" inputmode="decimal" autocomplete="off" value="${vSug !== null ? fmtNum(vSug, 0) : ''}"></label>
+      <p class="small muted" id="eqv" aria-live="polite" style="margin:0"></p>
+      <div class="error" data-err aria-live="polite"></div>
+      <div class="actions"><button class="btn" type="button" id="cancel">Cancelar</button>${atual ? '<button class="btn" type="button" id="del">Excluir</button>' : ''}<button class="btn primary" type="submit">Salvar</button></div>
+    </form>`);
+  const fm = m.querySelector('#fMud'), err = m.querySelector('[data-err]'), eqv = m.querySelector('#eqv');
+  const ler = () => ({a:Number(fm.elements.ano.value.trim()), v:fm.elements.valor.value.trim() ? parseBRL(fm.elements.valor.value) : NaN});
+  const dica = () => { const {a, v} = ler(); eqv.textContent = Number.isInteger(a) && a > base && a <= H && v > 0 && Imid[a] ? `Equivale a cerca de ${milR(v * Imid[a])} por ${u} em valores de ${a}, com a inflação projetada.` : ''; };
+  fm.addEventListener('input', () => { err.textContent = ''; dica(); }); dica();
+  m.querySelector('#cancel').addEventListener('click', () => { closeModal(); back(); });
+  m.querySelector('#del')?.addEventListener('click', async () => { const n = L.filter(x => x !== atual); if (n.length) P.rendas[id] = n; else delete P.rendas[id]; closeModal(); await save(); back(); });
+  fm.addEventListener('submit', async e => {
+    e.preventDefault(); const {a, v} = ler();
+    if (!Number.isInteger(a) || a <= base || a > H) { err.textContent = `Informe um ano entre ${base + 1} e ${H}.`; return; }
+    if (!(v >= 0)) { err.textContent = 'Informe o valor (pode ser zero).'; return; }
+    if (L.some(x => x.ano === a && x !== atual)) { err.textContent = `Já existe uma mudança em ${a}. Toque nela para editar.`; return; }
+    P.rendas[id] = L.filter(x => x !== atual).concat([{ano:a, valor:round2(v)}]).sort((x, y) => x.ano - y.ano);
+    closeModal(); await save(); back();
+  });
+}
+async function editPartida(id, back){
+  const P = RPL(), base = anoBaseP(), f = RC().fontes.find(x => x.id === id); if (!f) return back();
+  const anual = f.freq === 'anual', div = anual ? 1 : 12, atual = (P.baseRec || {})[id];
+  const r = await modal({title:f.nome, confirm:'Salvar', alt: atual != null ? 'Voltar ao automático' : '',
+    html:`<p class="muted small">Valor de partida ${anual ? 'no ano' : 'por mês'} em ${base}, em reais de hoje. Vale também para os anos seguintes, até a primeira mudança. Em branco, o plano usa a aba Receitas (valor informado, previsão ou média dos meses recentes).</p>`,
+    fields:[{name:'valor', label: anual ? `Valor em ${base}` : `Valor por mês em ${base}`, value: atual != null ? fmtNum(Number(atual) / div, 0) : '', inputmode:'decimal', required:false}],
+    validate: v => v.valor.trim() && !(parseBRL(v.valor) >= 0) ? 'Valor inválido.' : ''});
+  if (!r) return back();
+  P.baseRec = P.baseRec || {};
+  if (r.__alt || !r.valor.trim()) delete P.baseRec[id]; else P.baseRec[id] = round2(parseBRL(r.valor) * div);
+  await save(); back();
+}
+// atalho do Ano a ano: escolher a receita e abrir a mudança já com o ano
+function escolherRenda(y, refresh){
+  const Bs = planoBase(), T = trajetorias(Bs), {Imid} = caminhoInflacao(Bs.P, Bs.base, Bs.H), fases = fasesBase(Bs.P);
+  const m = sheet(`<h2>Mudar receitas a partir de ${y}</h2><p class="small muted" style="margin:0 0 6px">Escolha a receita. Valores em reais de hoje.</p>
+    <div class="list">${T.map(({r}) => { const q = rendaAno(r, y, Bs.base, fases, Imid, gCat(Bs.P, r.cat)), v = (q.plan + q.fixo) / (r.anual ? 1 : 12);
+      return `<button class="item" type="button" data-rr="${esc(r.id)}"><div class="i-main"><div class="i-name">${esc(r.nome)}</div><div class="i-sub">em ${y}: ${v > 0.5 ? milR(v) + (r.anual ? ' no ano' : ' por mês') : 'sem valor'}</div></div></button>`; }).join('') || '<p class="small muted">Nenhuma receita cadastrada.</p>'}</div>
+    <div class="actions"><button class="btn" type="button" id="close">Fechar</button></div>`);
+  m.querySelector('#close').addEventListener('click', () => { closeModal(); refresh(); });
+  m.querySelectorAll('[data-rr]').forEach(b => b.addEventListener('click', () => { const id = b.dataset.rr, L = (RPL().rendas || {})[id] || [];
+    editMudanca(id, L.some(x => x.ano === y) ? y : null, refresh, y); }));
 }
 
 /* ---------- fases, família e eventos ---------- */
@@ -4668,10 +4837,10 @@ function planoFamilia(refresh){
 async function editFase(f, fontesR, again){
   const P = RPL();
   const r = await modal({title: f ? (f.nome || 'Fase') : 'Nova fase', confirm:'Salvar', alt: f ? 'Excluir' : '',
-    html:'<p class="muted small">Percentual que cada renda passa a receber a partir do início da fase. Deixe em branco o que não muda.</p>',
+    html:'<p class="muted small">Percentual do valor de partida que cada renda passa a receber a partir do início da fase. Deixe em branco o que não muda. Valores por ano ficam em Premissas → Receitas ao longo do tempo.</p>',
     fields:[{name:'nome', label:'Nome', value: f ? f.nome : `Fase ${P.fases.length + 1}`}, {name:'descricao', label:'Descrição curta (opcional)', value: f ? (f.descricao || '') : '', required:false},
       {name:'inicio', label:'Início', type:'month', value: f ? f.inicio : ''},
-      ...fontesR.map(fo => { const a = f && (f.ajustes || []).find(x => x.fonte === fo.id); return {name:'a_' + fo.id, label:`${fo.nome} (% do valor atual)`, value: a ? fmtNum(Number(a.pct), 0) : '', inputmode:'decimal', required:false}; })],
+      ...fontesR.map(fo => { const a = f && (f.ajustes || []).find(x => x.fonte === fo.id); return {name:'a_' + fo.id, label:`${fo.nome} (% do valor de partida)`, value: a ? fmtNum(Number(a.pct), 0) : '', inputmode:'decimal', required:false}; })],
     validate: v => !v.nome.trim() ? 'Informe o nome.' : !/^\d{4}-\d{2}$/.test(v.inicio) ? 'Informe o início.' : fontesR.some(fo => v['a_' + fo.id].trim() && (Number.isNaN(parseBRL(v['a_' + fo.id])) || parseBRL(v['a_' + fo.id]) < 0)) ? 'Percentual inválido.' : ''});
   if (!r) return again();
   if (r.__alt) P.fases = P.fases.filter(x => x !== f);
