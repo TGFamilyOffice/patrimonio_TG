@@ -153,7 +153,7 @@ textarea{min-height:140px;resize:vertical;line-height:1.5}
 .pl-tgs{display:flex;gap:8px;margin-bottom:6px}
 .pl-mini{flex:1;margin-bottom:0;padding:3px}
 .pl-mini button{padding:6px 2px;font-size:.78rem;white-space:nowrap}
-.pl-gr{display:grid;grid-template-columns:40px repeat(3,minmax(0,1fr));gap:4px;align-items:baseline;font-size:.78rem;font-variant-numeric:tabular-nums}
+.pl-gr{display:grid;grid-template-columns:40px minmax(0,.9fr) minmax(0,.9fr) minmax(0,1.2fr);gap:4px;align-items:baseline;font-size:.78rem;font-variant-numeric:tabular-nums}
 .pl-gr > span:not(:first-child):not(.pl-tag){text-align:right}
 .pl-hd{color:var(--muted);font-size:.75rem;padding:10px 0 4px;border-bottom:1px solid var(--line)}
 .pl-sec{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;border-top:1px solid var(--line);background:none;padding:10px 0 6px;cursor:pointer;text-align:left;color:var(--text)}
@@ -177,6 +177,9 @@ button.pl-rd{width:100%;background:none;border:0;border-top:1px solid var(--line
 .pl-rd .n{font-size:.78rem}
 .pl-fg{display:grid;grid-template-columns:84px minmax(0,1fr) minmax(0,1fr);gap:6px;font-size:.85rem;font-variant-numeric:tabular-nums;padding:3px 0}
 .pl-fg > span:not(:first-child){text-align:right}
+.pl-fl > div{display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px;align-items:baseline;font-size:.85rem;padding:3px 0}
+.pl-sw{display:inline-block;width:10px;height:10px;border-radius:2px}
+.pl-fl + .pl-ol{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
 .bar{height:6px;border-radius:99px;background:var(--surface2);margin-top:12px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
 .bar span{display:block;height:100%;background:var(--ok);border-radius:99px}
 .content > .note, #recBody > .note{margin-top:14px}
@@ -261,7 +264,7 @@ h3.sub{font-size:.95rem;margin:0}
    - Bloqueio automático, troca de senha, backup criptografado (exportar/importar)
    ===================================================================== */
 
-const APP_VERSION = '0.9.3';
+const APP_VERSION = '0.9.4';
 const GOOGLE_CLIENT_ID = '354365056021-di2pv01q5mnv95sphb89pa1urm9cfg5e.apps.googleusercontent.com';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const DRIVE_FILE_NAME = 'Patrimonio_TG - cofre criptografado.json';
@@ -4473,26 +4476,45 @@ function eixoY(max, top, H, fmt){ let g = ''; for (let i = 0; i <= 4; i++) { con
 function eixoX(anos, x, y, ultimo){ const marcas = [...new Set([anos[0], ...anos.filter(a => a % 10 === 0 && a - anos[0] >= 4 && anos[anos.length - 1] - a >= 6)])];
   return marcas.map(a => `<text x="${x(a).toFixed(1)}" y="${y}" class="ax" text-anchor="middle">${a}</text>`).join('') + `<text x="${X0P + WP}" y="${y}" class="ax" text-anchor="end">${ultimo}</text>`; }
 
+// largura do texto na fonte do app, para saber se um rótulo cabe no gráfico
+let ctxTexto = null;
+function larguraTexto(t, px){
+  try { ctxTexto = ctxTexto || document.createElement('canvas').getContext('2d'); ctxTexto.font = `${px}px ${getComputedStyle(document.body).fontFamily}`; return ctxTexto.measureText(t).width; }
+  catch(e){ return t.length * px * 0.6; }
+}
 function linhaTempoSVG(R){
   const P = RPL(), segs = [];
   if (R.F1 > R.base) segs.push({nome:'Acumulação', a:R.base, b:R.F1});
   R.fases.forEach((f, i) => { const a = Number(f.inicio.slice(0, 4)), b = i + 1 < R.fases.length ? Number(R.fases[i + 1].inicio.slice(0, 4)) : R.H + 1; segs.push({nome:f.nome || 'Fase ' + (i + 1), a, b}); });
   if (!segs.length) segs.push({nome:'Projeção', a:R.base, b:R.H + 1});
-  const pesos = segs.map(s => Math.max(3, Math.min(s.b - s.a, 8))), tot = pesos.reduce((x, y) => x + y, 0);
-  const bx = [10]; pesos.forEach(p => bx.push(bx[bx.length - 1] + p / tot * 320));
+  // rótulo curto dentro da barra ("Fase 1"); o nome completo e os anos vão na lista abaixo
+  const partes = nome => { const m = /^\s*(fase\s*\d+)\s*[-–—:·]?\s*(.*)$/i.exec(nome || ''); return m ? {curto:m[1].replace(/\s+/g, ' ').replace(/^./, c => c.toUpperCase()), resto:m[2].trim()} : {curto:nome, resto:''}; };
+  const cabe = ([t, px], w) => larguraTexto(t, px) <= w - 6;
+  // largura pelos anos, mas cada trecho ganha espaço para o seu rótulo, tirando dos trechos mais largos
+  const pesos = segs.map(s => Math.max(4, Math.min(s.b - s.a, 8))), tot = pesos.reduce((x, y) => x + y, 0);
+  let ws = pesos.map(p => p / tot * 320);
+  const need = segs.map(g => Math.min(larguraTexto(g.nome === 'Acumulação' ? 'Acumulação' : partes(g.nome).curto, 11) + 10, 320 / segs.length));
+  const falta = ws.reduce((a, w, i) => a + Math.max(0, need[i] - w), 0), sobraW = ws.reduce((a, w, i) => a + Math.max(0, w - need[i]), 0);
+  if (falta > 0.5 && sobraW > 0) { const f = Math.min(1, falta / sobraW); ws = ws.map((w, i) => w < need[i] ? need[i] : w - (w - need[i]) * f); }
+  const bx = [10]; ws.forEach(w => bx.push(bx[bx.length - 1] + w));
   const xt = y => { for (let i = 0; i < segs.length; i++) if (y <= segs[i].b) return bx[i] + (y - segs[i].a) / (segs[i].b - segs[i].a) * (bx[i + 1] - bx[i]); return 330; };
   const cores = [['#d7d4cb', '#2c2c2c'], ['#9FE1CB', '#085041'], ['#5DCAA5', '#04342C'], ['#1D9E75', '#04342C'], ['#0F6E56', '#ffffff']];
-  let s = segs.map((g, i) => { const c = g.nome === 'Acumulação' ? cores[0] : cores[Math.min(4, i + (R.F1 > R.base ? 0 : 1))], cx = (bx[i] + bx[i + 1] - 2) / 2;
-    return `<rect x="${bx[i].toFixed(1)}" y="6" width="${(bx[i + 1] - bx[i] - 2).toFixed(1)}" height="36" rx="4" fill="${c[0]}"/><text x="${cx.toFixed(1)}" y="21" text-anchor="middle" style="font-size:11px;fill:${c[1]}">${esc(g.nome)}</text><text x="${cx.toFixed(1)}" y="35" text-anchor="middle" style="font-size:11px;fill:${c[1]}">${g.a}–${g.b - 1}</text>`; }).join('');
+  let s = segs.map((g, i) => { const c = g.nome === 'Acumulação' ? cores[0] : cores[Math.min(4, i + (R.F1 > R.base ? 0 : 1))], w = bx[i + 1] - bx[i] - 2, cx = bx[i] + w / 2, p = partes(g.nome);
+    const nF = i + (R.F1 > R.base ? 0 : 1), op = g.nome === 'Acumulação' ? [['Acumulação', 11], ['Acumulação', 10], ['Acum.', 11]] : [[p.curto, 11], [p.curto, 10], ['F' + nF, 11]];
+    const [lab, px] = op.find(t => cabe(t, w)) || ['', 11];
+    Object.assign(g, {curto:p.curto, resto:p.resto, cor:c[0]});
+    return `<rect x="${bx[i].toFixed(1)}" y="6" width="${w.toFixed(1)}" height="28" rx="4" fill="${c[0]}"/>${lab ? `<text x="${cx.toFixed(1)}" y="24" text-anchor="middle" style="font-size:${px}px;fill:${c[1]}">${esc(lab)}</text>` : ''}`; }).join('');
   const marcos = [];
   for (const fi of P.filhas) if (fi.indep) marcos.push({y:parseYM(fi.indep).y + parseYM(fi.indep).m / 12, txt:`${fi.nome} independente · ${ymC(fi.indep)}`});
   if (R.Bs.finFim) marcos.push({y:parseYM(R.Bs.finFim).y + parseYM(R.Bs.finFim).m / 12, txt:`Última parcela do financiamento · ${ymC(R.Bs.finFim)}`});
   for (const a of idadesPlano()) if (a.y >= R.base && a.y <= R.H && /100$/.test(a.txt)) marcos.push({y:a.y + 0.5, txt:`${a.txt} anos · ${a.y}`});
   marcos.sort((a, b) => a.y - b.y);
   let lastX = -99, nivel = 0;
-  marcos.forEach((m, i) => { const x = Math.min(328, xt(m.y)); nivel = x - lastX < 18 ? (nivel + 1) % 2 : 0; lastX = x; const cy = 58 + nivel * 18;
-    s += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="42" y2="${cy - 8}" stroke="var(--muted)" stroke-width="0.75"/><circle cx="${x.toFixed(1)}" cy="${cy}" r="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="0.75"/><text x="${x.toFixed(1)}" y="${cy + 4}" text-anchor="middle" style="font-size:11px;fill:var(--text)">${i + 1}</text>`; });
-  return `<svg viewBox="0 0 340 ${marcos.length ? 88 : 48}" class="chart" role="img" aria-label="Linha do tempo de ${R.base} a ${R.H}">${s}</svg>
+  marcos.forEach((m, i) => { const x = Math.min(328, xt(m.y)); nivel = x - lastX < 18 ? (nivel + 1) % 2 : 0; lastX = x; const cy = 50 + nivel * 18;
+    s += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="34" y2="${cy - 8}" stroke="var(--muted)" stroke-width="0.75"/><circle cx="${x.toFixed(1)}" cy="${cy}" r="8" fill="var(--surface)" stroke="var(--muted)" stroke-width="0.75"/><text x="${x.toFixed(1)}" y="${cy + 4}" text-anchor="middle" style="font-size:11px;fill:var(--text)">${i + 1}</text>`; });
+  const anosG = g => g.a >= g.b - 1 ? String(g.a) : `${g.a}–${g.b - 1}`;
+  return `<svg viewBox="0 0 340 ${marcos.length ? 80 : 40}" class="chart" role="img" aria-label="Linha do tempo de ${R.base} a ${R.H}">${s}</svg>
+    <div class="pl-fl">${segs.map(g => `<div><span class="pl-sw" style="background:${g.cor}" aria-hidden="true"></span><span><b>${esc(g.curto)}</b> · ${anosG(g)}${g.resto ? ' · ' + esc(g.resto) : ''}</span></div>`).join('')}</div>
     ${marcos.length ? `<ol class="pl-ol">${marcos.map((m, i) => `<li><b>${i + 1}</b>${esc(m.txt)}</li>`).join('')}</ol>` : ''}`;
 }
 function coberturaSVG(R){
@@ -4534,27 +4556,46 @@ function porFaseHTML(R){
       <div class="al-h small muted"><span>renda R$ ${milBR(m(x => x.rec))} mil</span><span>saques R$ ${milBR(m(x => x.saque + x.desc))} mil</span></div></div>`; }).join('') || '<p class="small muted">Defina as fases em Premissas → Fases e família.</p>';
 }
 
-// Ano a ano no formato da planilha: despesa familiar, renda passiva e diferença
+// Ano a ano: despesa familiar contra todas as rendas (pró-labores, lucros, aluguéis e FIIs), como na Cobertura das despesas.
+// O resultado do ano é sobra, saque da carteira ou, se nem a carteira cobrir, descoberto.
+const COR_RENDAS = '#0f6e56';
+const deficitAno = x => x.saque + x.desc > 1;
+function resumoSecao(L, u){
+  const n = L.length, nS = L.filter(v => deficitAno(v.x)).length, nD = L.filter(v => v.c > 1).length;
+  const m = L.reduce((t, v) => t + (deficitAno(v.x) ? -(v.s + v.c) : v.r - v.d), 0) / n;
+  let t;
+  if (!nS) t = `sobra média de ${milBR(m)} por ${u}`;
+  else if (nS === n) t = `saque médio de ${milBR(L.reduce((a, v) => a + v.s, 0) / n)} por ${u}`;
+  else t = m >= 0 ? `sobra média de ${milBR(m)} por ${u} · saque em ${nS} de ${n} anos` : `saque médio de ${milBR(-m)} por ${u} · sobra em ${n - nS} de ${n} anos`;
+  return t + (nD ? ` · <span class="bad-t">descoberto em ${nD} ${nD > 1 ? 'anos' : 'ano'}</span>` : '');
+}
 function renderPlanoAno(body, R){
   const fator = x => (planoNom ? x.Imid : 1) / (planoMensal ? 12 : 1), u = planoMensal ? 'mês' : 'ano', marcos = marcosPlano(R);
-  const V = R.rows.map(x => ({x, d:x.desp * fator(x), r:x.passiva * fator(x)}));
+  const V = R.rows.map(x => { const f = fator(x); return {x, d:x.desp * f, r:x.rec * f, s:x.saque * f, c:x.desc * f}; });
   const top = 8, H = 118, bw = WP / V.length, max = niceMax(Math.max(...V.map(v => Math.max(v.d, v.r))) / 1000);
-  const sy = v => top + H - v / 1000 / max * H, xc = i => X0P + i * bw + bw / 2;
+  const sy = v => top + H - v / 1000 / max * H, xc = i => X0P + i * bw + bw / 2, lw = Math.max(1, bw - 0.8).toFixed(1);
   let s = eixoY(max, top, H, v => milBR(v));
-  V.forEach((v, i) => { s += `<line x1="${xc(i).toFixed(1)}" x2="${xc(i).toFixed(1)}" y1="${sy(v.d).toFixed(1)}" y2="${sy(v.r).toFixed(1)}" stroke="${v.d > v.r ? '#e3a849' : '#97c459'}" stroke-width="${Math.max(1, bw - 0.8).toFixed(1)}" stroke-opacity="0.75"/>`; });
+  const barra = (i, a, b, cor, op) => `<line x1="${xc(i).toFixed(1)}" x2="${xc(i).toFixed(1)}" y1="${sy(a).toFixed(1)}" y2="${sy(b).toFixed(1)}" stroke="${cor}" stroke-width="${lw}" stroke-opacity="${op}"/>`;
+  V.forEach((v, i) => {
+    if (v.r >= v.d) { s += barra(i, v.r, v.d, '#97c459', 0.75); return; }
+    const cDesc = Math.min(v.c, v.d - v.r), meio = v.d - cDesc;   // a diferença: saque embaixo, descoberto em cima
+    if (meio > v.r) s += barra(i, v.r, meio, COR_PL.saque, 0.8);
+    if (cDesc > 0) s += barra(i, meio, v.d, 'var(--danger)', 0.9);
+  });
+  R.fases.forEach(f => { const i = Number(f.inicio.slice(0, 4)) - R.base; if (i > 0 && i < V.length) s += `<line x1="${(X0P + i * bw).toFixed(1)}" x2="${(X0P + i * bw).toFixed(1)}" y1="${top}" y2="${top + H}" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="0.75"/>`; });
   const pl = (f, c) => `<polyline points="${V.map((v, i) => `${xc(i).toFixed(1)},${sy(f(v)).toFixed(1)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="1.75" stroke-linejoin="round"/>`;
-  s += pl(v => v.d, '#d85a30') + pl(v => v.r, COR_PL.fii) + eixoX(R.rows.map(r => r.y), a => X0P + (a - R.base) * bw + bw / 2, top + H + 15, R.H);
+  s += pl(v => v.d, '#d85a30') + pl(v => v.r, COR_RENDAS) + eixoX(R.rows.map(r => r.y), a => X0P + (a - R.base) * bw + bw / 2, top + H + 15, R.H);
   const tg = (k, on, t) => `<button type="button" data-${k} aria-selected="${on}">${t}</button>`;
   body.innerHTML = `<section class="card">
     <div class="pl-tgs"><div class="seg pl-mini">${tg('nom="0"', !planoNom, 'R$ de hoje')}${tg('nom="1"', planoNom, 'Nominais')}</div><div class="seg pl-mini">${tg('mes="1"', planoMensal, 'Mensal')}${tg('mes="0"', !planoMensal, 'Anual')}</div></div>
     <p class="small muted" style="margin:0">Tabela em R$ por ${u}, gráfico em R$ mil · ${planoNom ? 'valores de cada ano, com a inflação projetada' : 'em reais de hoje'}</p>
-    <svg viewBox="0 0 340 ${top + H + 20}" class="chart" role="img" aria-label="Despesa familiar e renda passiva por ano">${s}</svg>
-    ${legenda([['Despesa familiar', '#d85a30'], ['Renda passiva', COR_PL.fii], ['Falta', '#e3a849'], ['Sobra', '#97c459']])}
-    <div class="pl-gr pl-hd"><span>Ano</span><span>Despesa</span><span>Renda passiva</span><span>Diferença</span></div>
-    <div id="plTab">${secoesPlano(R).map((sc, i) => { const L = V.filter(v => v.x.y >= sc.a && v.x.y <= sc.b), mg = L.reduce((t, v) => t + v.d - v.r, 0) / L.length, key = 'ano-' + i, o = planoOpen.has(key);
-      return `<button class="pl-sec" data-sec="${key}" aria-expanded="${o}"><span><b>${esc(sc.nome)} · ${sc.a}–${sc.b}</b><span class="small muted">${mg > 0 ? 'falta' : 'sobra'} média de ${milBR(Math.abs(mg))} por ${u}</span></span><span class="muted" aria-hidden="true">${o ? '▴' : '▾'}</span></button>` +
+    <svg viewBox="0 0 340 ${top + H + 20}" class="chart" role="img" aria-label="Despesa familiar e rendas por ano">${s}</svg>
+    ${legenda([['Despesa familiar', '#d85a30'], ['Rendas', COR_RENDAS], ['Sobra', '#97c459'], ['Saque da carteira', COR_PL.saque], ['Descoberto', 'var(--danger)']])}
+    <div class="pl-gr pl-hd"><span>Ano</span><span>Despesa</span><span>Rendas</span><span>Resultado</span></div>
+    <div id="plTab">${secoesPlano(R).map((sc, i) => { const L = V.filter(v => v.x.y >= sc.a && v.x.y <= sc.b), key = 'ano-' + i, o = planoOpen.has(key);
+      return `<button class="pl-sec" data-sec="${key}" aria-expanded="${o}"><span><b>${esc(sc.nome)} · ${sc.a}–${sc.b}</b><span class="small muted">${resumoSecao(L, u)}</span></span><span class="muted" aria-hidden="true">${o ? '▴' : '▾'}</span></button>` +
         (o ? L.map(v => linhaAno(v, marcos, fator, u)).join('') : ''); }).join('')}</div>
-    <p class="small muted" style="margin:10px 0 0">Toque num ano para ver de onde vem a renda e como a diferença é coberta.</p></section>`;
+    <p class="small muted" style="margin:10px 0 0">Rendas = pró-labores, lucros, aluguéis e FIIs. Quando não cobrem a despesa, a diferença sai da carteira; o que nem a carteira cobre fica descoberto. Toque num ano para ver os detalhes.</p></section>`;
   body.querySelectorAll('[data-nom]').forEach(b => b.addEventListener('click', () => { planoNom = b.dataset.nom === '1'; renderPlanoAno(body, R); }));
   body.querySelectorAll('[data-mes]').forEach(b => b.addEventListener('click', () => { planoMensal = b.dataset.mes === '1'; renderPlanoAno(body, R); }));
   body.querySelectorAll('[data-sec]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.sec; planoOpen.has(k) ? planoOpen.delete(k) : planoOpen.add(k); renderPlanoAno(body, R); body.querySelector(`[data-sec="${k}"]`)?.focus(); }));
@@ -4562,25 +4603,29 @@ function renderPlanoAno(body, R){
   body.querySelectorAll('[data-mudar]').forEach(b => b.addEventListener('click', () => escolherRenda(Number(b.dataset.mudar), () => renderPlano(document.getElementById('view')))));
 }
 function linhaAno(v, marcos, fator, u){
-  const x = v.x, dif = v.d - v.r, o = planoOpen.has('y' + x.y), f = fator(x), k = val => milBR(val * f);
+  const x = v.x, o = planoOpen.has('y' + x.y), f = fator(x), k = val => milBR(val * f), def = deficitAno(x);
   const rw = (a, b, cls) => `<div class="al-h small"><span>${a}</span><span${cls ? ` class="${cls}"` : ''}>${b}</span></div>`;
   const tags = marcos[x.y] || [];
+  const resul = !def ? `<span class="ok-t">sobra ${milBR(Math.max(0, v.r - v.d))}</span>` : v.c > 1 ? `<span class="bad-t">descoberto ${milBR(v.c)}</span>` : `<span class="warn-t">saque ${milBR(v.s)}</span>`;
   let det = '';
   if (o) {
-    const grupos = Object.entries(x.dg).sort((a, b) => b[1] - a[1]), sobra = Math.max(0, x.res - x.contrib) + (x.vencTot - x.vencUsed);
+    const grupos = Object.entries(x.dg).sort((a, b) => b[1] - a[1]), reapl = x.vencTot - x.vencUsed, aplic = Math.max(0, x.res - x.contrib);
+    const res = !def ? `<p class="pl-sb">Sobra do ano: <span class="ok-t">${k(Math.max(0, x.res))}</span></p>
+        ${x.contrib > 1 ? rw('Aportes de previdência', k(x.contrib)) : ''}${aplic > 1 ? rw('Aplicado nos investimentos, pela meta', k(aplic), 'ok-t') : ''}`
+      : `${x.saque > 1 ? `<p class="pl-sb">Saques da carteira: <span class="warn-t">${k(x.saque)}</span></p>
+        ${x.vencUsed > 1 ? rw('Vencimentos de títulos', k(x.vencUsed)) : ''}${x.prevNet > 1 ? rw('Previdência liberada a 10%', k(x.prevNet)) : ''}${x.vendNet > 1 ? rw('Vendas de investimentos', k(x.vendNet)) : ''}${x.extNet > 1 ? rw('Recursos do exterior', k(x.extNet)) : ''}
+        ${x.contrib > 1 ? `<p class="small muted" style="margin:2px 0 0">Inclui ${k(x.contrib)} de aportes de previdência.</p>` : ''}` : ''}
+        ${x.desc > 1 ? `<p class="pl-sb">Descoberto: <span class="bad-t">${k(x.desc)}</span></p><p class="small muted" style="margin:0">Parte da despesa que nem a carteira cobre.</p>` : ''}`;
     det = `<div class="pl-det">
-      <p class="pl-sb">Renda passiva</p>${rw('Aluguéis', k(x.alug))}${rw('Proventos de FIIs', k(x.fii))}
+      <p class="pl-sb">Rendas do ano</p>${x.trab > 1 ? rw('Pró-labores', k(x.trab)) : ''}${x.lucros > 1 ? rw('Distribuição de lucros', k(x.lucros)) : ''}${rw('Aluguéis', k(x.alug))}${x.outras > 1 ? rw('Outras receitas', k(x.outras)) : ''}${rw('Proventos de FIIs', k(x.fii))}
+      ${x.desp > 1 ? `<p class="small muted" style="margin:2px 0 0">Aluguéis e FIIs pagam ${fmtNum(Math.min(999, x.passiva / x.desp * 100), 0)}% da despesa do ano.</p>` : ''}
       <p class="pl-sb">Despesas</p>${grupos.map(([g, val]) => rw(esc(NOME_GRUPO_PL(g)), k(val))).join('')}
-      <p class="pl-sb">${dif > 0 ? 'A diferença é coberta por' : 'Outras rendas do ano'}</p>
-      ${x.trab > 1 ? rw('Pró-labores', k(x.trab)) : ''}${x.lucros > 1 ? rw('Distribuição de lucros', k(x.lucros)) : ''}${x.outras > 1 ? rw('Outras receitas', k(x.outras)) : ''}
-      ${x.vencUsed > 1 ? rw('Vencimentos de títulos', k(x.vencUsed)) : ''}${x.prevNet > 1 ? rw('Previdência liberada a 10%', k(x.prevNet)) : ''}${x.vendNet > 1 ? rw('Vendas de investimentos', k(x.vendNet)) : ''}${x.extNet > 1 ? rw('Recursos do exterior', k(x.extNet)) : ''}${x.desc > 1 ? rw('Descoberto', k(x.desc), 'bad-t') : ''}
-      ${x.trab + x.lucros + x.outras + x.saque + x.desc < 1 && dif > 0 ? '<p class="small muted" style="margin:0">—</p>' : ''}
-      ${x.contrib > 1 || sobra > 1 ? `<p class="pl-sb">Destino do que sobra</p>${x.contrib > 1 ? rw('Aportes de previdência', k(x.contrib)) : ''}${sobra > 1 ? rw('Aplicado nos investimentos, pela meta', k(sobra), 'ok-t') : ''}` : ''}
+      ${res}${reapl > 1 ? rw('Vencimentos reaplicados', k(reapl)) : ''}
       <p class="pl-sb">Patrimônio no fim do ano</p>${rw('Carteira de saque', fmtMiR(x.P * (planoNom ? x.Imid : 1)))}${rw('FIIs', fmtMiR(x.V * (planoNom ? x.Imid : 1)))}
       ${planoNom ? `<p class="small muted" style="margin:4px 0 0">Inflação projetada no ano: ${fmtNum(x.pi, 1)}%</p>` : ''}
       ${x.y > anoBaseP() ? `<button type="button" class="link small" data-mudar="${x.y}" style="padding:8px 0 2px">Mudar receitas a partir de ${x.y}</button>` : ''}</div>`;
   }
-  return `<button class="pl-gr pl-yr${tags.length ? ' mk' : ''}" data-ano="${x.y}" aria-expanded="${o}"><span>${x.y}</span><span>${milBR(v.d)}</span><span>${milBR(v.r)}</span><span class="${dif > 0 ? 'warn-t' : 'ok-t'}">${dif > 0 ? 'falta' : 'sobra'} ${milBR(Math.abs(dif))}</span>${tags.length ? `<span class="pl-tag">${tags.map(esc).join(' · ')}</span>` : ''}</button>${det}`;
+  return `<button class="pl-gr pl-yr${tags.length ? ' mk' : ''}" data-ano="${x.y}" aria-expanded="${o}"><span>${x.y}</span><span>${milBR(v.d)}</span><span>${milBR(v.r)}</span><span>${resul}</span>${tags.length ? `<span class="pl-tag">${tags.map(esc).join(' · ')}</span>` : ''}</button>${det}`;
 }
 
 function renderPlanoSaques(body, R){
